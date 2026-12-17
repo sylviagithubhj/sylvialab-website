@@ -3,6 +3,7 @@
 
 User-agent: *
 Allow: /
+Disallow: /christmas/
 
 # Major AI crawlers — explicitly allow
 User-agent: GPTBot
