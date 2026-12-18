@@ -7,6 +7,7 @@ export default function Login() {
   const { refresh } = useMe();
   const [mode, setMode] = useState<'code' | 'otp'>('code');
   const [email, setEmail] = useState('');
+  const [name, setName] = useState('');
   const [code, setCode] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [otp, setOtp] = useState('');
@@ -22,16 +23,16 @@ export default function Login() {
 
   const codeLogin = async (e: React.FormEvent) => {
     e.preventDefault(); setErr(''); setBusy(true);
-    const em = email.trim().toLowerCase(); const c = code.trim().toUpperCase();
+    const c = code.trim().toUpperCase();
     try {
-      const { data: valid, error: ve } = await supabase.rpc('check_access', { p_email: em, p_code: c });
+      const { data: em, error: ve } = await supabase.rpc('resolve_login', { p_name: name.trim(), p_code: c });
       if (ve) throw ve;
-      if (!valid) throw new Error('이메일이나 입장 코드가 맞지 않아요. 선생님께 받은 코드를 다시 확인해 주세요.');
+      if (!em) throw new Error('이름이나 입장 코드가 맞지 않아요. 선생님께 받은 코드를 다시 확인해 주세요.');
       let { error } = await supabase.auth.signInWithPassword({ email: em, password: c });
       if (error) {
         const su = await supabase.auth.signUp({ email: em, password: c });
         if (su.error) {
-          if (/registered|exists/i.test(su.error.message)) throw new Error('이 이메일로 이미 다른 계정이 만들어져 있어요. 선생님께 계정 초기화를 요청해 주세요.');
+          if (/registered|exists/i.test(su.error.message)) throw new Error('이 이름으로 이미 다른 계정이 만들어져 있어요. 선생님께 계정 초기화를 요청해 주세요.');
           throw su.error;
         }
         if (!su.data.session) throw new Error('관리 설정에서 “Confirm email”을 꺼야 입장 코드로 들어올 수 있어요. 선생님께 알려 주세요.');
@@ -68,8 +69,8 @@ export default function Login() {
         {!configured && <div className="alert">아직 Supabase 연결 정보가 없어요. <b>config.js</b> 파일에 주소와 키를 넣어 주세요.</div>}
         {mode === 'code' ? (
           <form onSubmit={codeLogin} className="stack">
-            <label className="field"><span className="label">등록된 이메일</span>
-              <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" /></label>
+            <label className="field"><span className="label">이름</span>
+              <input required autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="예: 김민지" /></label>
             <label className="field"><span className="label">개인 입장 코드</span>
               <input required value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="선생님께 받은 8자리 코드" autoCapitalize="characters" autoComplete="one-time-code" maxLength={12} /></label>
             <button className="btn primary" disabled={busy}>{busy ? '확인하는 중…' : '크리스마스 마을로 들어가기'}</button>
