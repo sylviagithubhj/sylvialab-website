@@ -233,7 +233,7 @@ function Settings() {
       <p>지금 상태: <b>{revealed ? '공개됨 (타임캡슐 잠김)' : '공개 전 (작성 기간)'}</b></p>
       <label className="field"><span className="label">공개 시각 (한국 시간)</span><input type="datetime-local" value={v} onChange={(e) => setV(e.target.value)} /></label>
       <div className="row gap"><button className="btn primary sm" onClick={save}>저장</button>{msg && <span className="small">{msg}</span>}</div>
-      <p className="hint">공개 여부는 학생 기기 시계가 아니라 데이터베이스 시간으로 판단해요. 공개 시각이 지나면 모든 작성·수정이 서버에서 막혀요. 테스트로 과거 시각을 넣었다면 꼭 원래 공개 시각(1월 31일 오전 9시)으로 되돌려 주세요.</p>
+      <p className="hint">공개 여부는 학생 기기 시계가 아니라 데이터베이스 시간으로 판단해요. 공개 시각이 지나면 모든 작성·수정이 서버에서 막혀요. 테스트로 과거 시각을 넣었다면 꼭 원래 공개 시각(12월 31일 오전 9시)으로 되돌려 주세요.</p>
     </div>
   );
 }
