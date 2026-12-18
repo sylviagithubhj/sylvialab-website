@@ -155,14 +155,14 @@ function SantaAdmin({ reload }: { reload: () => void }) {
   const ok = check && check.students > 1 && check.givers === check.students && check.unique_receivers === check.students && check.self_assigned === 0 && check.unassigned === 0;
   return (
     <div className="stack">
-      <p>모든 학생이 정확히 한 명에게 보내고 한 명에게 받도록, 무작위 순서로 한 바퀴 원을 만들어 배정해요. 자기 자신에게 배정되는 일은 없어요.</p>
+      <p>강사님을 포함한 모든 사람이 정확히 한 명에게 보내고 한 명에게 받도록, 무작위 순서로 한 바퀴 원을 만들어 배정해요. 자기 자신에게 배정되는 일은 없어요.</p>
       <div className="row gap"><button className="btn primary sm" onClick={() => assign()}>시크릿 산타 배정하기</button></div>
       {msg && <p className="small">{msg}</p>}
       {check && (
         <div className="stack">
           <h3>배정 검증 {ok ? <span className="ok-badge">이상 없음</span> : check.givers ? <span className="warn-badge">확인 필요</span> : null}</h3>
           <ul className="plain">
-            <li>학생 수 {check.students}명 · 보내는 사람 {check.givers}명 · 받는 사람 {check.unique_receivers}명</li>
+            <li>참여 {check.students}명 (강사님 포함) · 보내는 사람 {check.givers}명 · 받는 사람 {check.unique_receivers}명</li>
             <li>자기 자신에게 배정 {check.self_assigned}건 · 배정에서 빠진 학생 {check.unassigned}명{check.unassigned ? ' (명단이 바뀌었다면 다시 배정해 주세요)' : ''}</li>
           </ul>
           <h3>아직 산타 편지를 받지 못할 예정인 학생 ({check.waiting_receivers?.length || 0}명)</h3>
