@@ -34,9 +34,15 @@ export default function Admin() {
   );
 }
 
+// 한 줄에 이름 하나. 쉼표 뒤에 이메일(선택), 그 뒤에 "관리자"(선택)를 붙일 수 있어요.
 function parseCsv(text: string) {
-  return text.split(/\r?\n/).map((l) => l.split(/[,\t]/).map((c) => c.trim().replace(/^"|"$/g, ''))).filter((r) => r.length >= 2 && r[1].includes('@'))
-    .map(([name, email, role]) => ({ name, email: email.toLowerCase(), role: /admin|관리|강사/i.test(role || '') ? 'admin' : 'student' }));
+  return text.replace(/^\ufeff/, '').split(/\r?\n/).map((l) => l.split(/[,\t]/).map((c) => c.trim().replace(/^"|"$/g, '')))
+    .filter((r) => r[0] && !/^(이름|name)$/i.test(r[0]))
+    .map(([name, b, c]) => {
+      const email = b && b.includes('@') ? b.toLowerCase() : null;
+      const roleCell = email ? c : b;
+      return { name, email, role: /admin|관리|강사/i.test(roleCell || '') ? 'admin' : 'student' };
+    });
 }
 
 function Roster({ over, reload }: { over: Over[]; reload: () => void }) {
@@ -45,14 +51,18 @@ function Roster({ over, reload }: { over: Over[]; reload: () => void }) {
   const [showCodes, setShowCodes] = useState(false);
   const add = async (e: React.FormEvent) => {
     e.preventDefault(); setMsg('');
-    const { error } = await supabase.from('roster').insert({ name: name.trim(), email: email.trim().toLowerCase(), role });
+    const { error } = await supabase.from('roster').insert({ name: name.trim(), email: email.trim().toLowerCase() || null, role });
     if (error) setMsg(error.message.includes('duplicate') ? '이미 등록된 이메일이에요.' : errMsg(error)); else { setName(''); setEmail(''); reload(); }
   };
-  const upload = async (f: File) => {
-    const rows = parseCsv(await f.text());
-    if (!rows.length) return setMsg('읽을 수 있는 줄이 없어요. “이름,이메일” 형식인지 확인해 주세요.');
-    const { error } = await supabase.from('roster').upsert(rows, { onConflict: 'email', ignoreDuplicates: false });
-    setMsg(error ? errMsg(error) : `${rows.length}명을 등록했어요.`); reload();
+  const [paste, setPaste] = useState('');
+  const upload = async (f: File | string) => {
+    const rows = parseCsv(typeof f === 'string' ? f : await f.text());
+    if (!rows.length) return setMsg('읽을 수 있는 이름이 없어요. 한 줄에 이름 하나씩 적어 주세요.');
+    const known = new Set(over.map((o) => o.name.replace(/\s/g, '')));
+    const fresh = rows.filter((r) => !known.has(r.name.replace(/\s/g, '')));
+    if (!fresh.length) return setMsg('이미 모두 등록된 이름이에요.');
+    const { error } = await supabase.from('roster').insert(fresh);
+    setMsg(error ? errMsg(error) : `${fresh.length}명을 등록했어요.${rows.length > fresh.length ? ` (이미 있는 이름 ${rows.length - fresh.length}명은 건너뛰었어요)` : ''}`); reload();
   };
   const rename = async (id: string, n: string) => { if (n.trim()) await supabase.from('roster').update({ name: n.trim() }).eq('id', id); };
   const remove = async (o: Over) => {
@@ -66,26 +76,29 @@ function Roster({ over, reload }: { over: Over[]; reload: () => void }) {
       <h3>학생 명단 ({students.length}명)</h3>
       <form onSubmit={add} className="row gap wrap">
         <input required placeholder="이름" value={name} onChange={(e) => setName(e.target.value)} aria-label="이름" />
-        <input required type="email" placeholder="이메일" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="이메일" />
+        <input type="email" placeholder="이메일 (선택)" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="이메일 (선택)" />
         <select value={role} onChange={(e) => setRole(e.target.value)} aria-label="역할"><option value="student">학생</option><option value="admin">관리자</option></select>
         <button className="btn primary sm">추가</button>
         <button type="button" className="btn ghost sm" onClick={() => fileRef.current?.click()}>CSV 일괄 업로드</button>
         <input ref={fileRef} type="file" accept=".csv,.txt,.tsv" hidden onChange={(e) => { e.target.files?.[0] && upload(e.target.files[0]); e.target.value = ''; }} />
       </form>
-      <p className="hint">CSV는 한 줄에 “이름,이메일” 형식이에요. 세 번째 칸에 “관리자”라고 쓰면 관리자 계정이 돼요.</p>
+      <label className="field"><span className="label">여러 명 한 번에 넣기</span>
+        <textarea rows={5} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder={'한 줄에 이름 하나씩 붙여 넣어 주세요\n김민지\n이서준'} /></label>
+      <div className="row gap"><button type="button" className="btn primary sm" disabled={!paste.trim()} onClick={async () => { await upload(paste); setPaste(''); }}>붙여 넣은 이름 모두 등록</button></div>
+      <p className="hint">이메일은 몰라도 괜찮아요. 학생은 이름과 입장 코드로 들어와요. 여러 명은 한 줄에 이름 하나씩 적은 .csv 또는 .txt 파일로 올리면 돼요. 띄어쓰기는 달라도 같은 이름으로 알아봐요.</p>
       {msg && <p className="small">{msg}</p>}
       <div className="row gap">
         <button className="btn ghost sm" onClick={() => setShowCodes((v) => !v)}>{showCodes ? '입장 코드 숨기기' : '입장 코드 보기'}</button>
-        <button className="btn ghost sm" onClick={() => downloadBlob(new Blob(['﻿이름,이메일,입장코드\n' + over.map((o) => `${o.name},${o.email},${o.access_code}`).join('\n')], { type: 'text/csv;charset=utf-8' }), '입장코드.csv')}>입장 코드 CSV 받기</button>
+        <button className="btn ghost sm" onClick={() => downloadBlob(new Blob(['\ufeff이름,입장코드\n' + over.filter((o) => o.role === 'student').map((o) => `${o.name},${o.access_code}`).join('\n')], { type: 'text/csv;charset=utf-8' }), '입장코드.csv')}>입장 코드 CSV 받기</button>
       </div>
       <div className="table-wrap">
         <table className="tbl">
-          <thead><tr><th>이름</th><th>이메일</th><th>역할</th><th>입장 코드</th><th>접속</th><th></th></tr></thead>
+          <thead><tr><th>이름</th><th>이메일(선택)</th><th>역할</th><th>입장 코드</th><th>접속</th><th></th></tr></thead>
           <tbody>
             {over.map((o) => (
               <tr key={o.roster_id}>
                 <td><input className="cell" defaultValue={o.name} onBlur={(e) => rename(o.roster_id, e.target.value)} aria-label={`${o.name} 이름 수정`} /></td>
-                <td className="small">{o.email}</td>
+                <td className="small">{o.email || '—'}</td>
                 <td>{o.role === 'admin' ? '관리자' : '학생'}</td>
                 <td className="mono">{showCodes ? o.access_code : '••••••••'}</td>
                 <td>{o.joined ? '✓' : ''}</td>
