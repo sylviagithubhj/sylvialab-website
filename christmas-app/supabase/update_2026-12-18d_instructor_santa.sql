@@ -10,7 +10,7 @@ begin
   if not p_force and exists (select 1 from public.santa_letters) then
     raise exception 'santa_letters_exist';
   end if;
-  delete from public.santa_assignments;
+  delete from public.santa_assignments where true;
   with s as (select id, row_number() over (order by random()) rn from public.roster)
   insert into public.santa_assignments (giver_rid, receiver_rid)
   select a.id, b.id from s a join s b on b.rn = (a.rn % n) + 1;
