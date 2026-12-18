@@ -57,8 +57,8 @@ export default function Album() {
     <Page title="The Moments We Shared" sub="우리가 함께한 순간들, 잊지 않도록." eyebrow="OUR CHRISTMAS ALBUM">
       {!revealed && (
         <div className="row gap wrap">
-          <button className="btn primary" onClick={() => setEditing({ category: 'first_meet', title: '', story: '', taken_on: null, anonymous: false })}>우리의 추억 추가하기</button>
-          <span className="muted small">사진 한 장과 짧은 이야기를 남겨 주세요. 공개일 전까지는 폴라로이드 뒷면만 보여요.</span>
+          <button className="btn primary" onClick={() => setEditing({ category: 'free', title: '', story: '', taken_on: null, anonymous: false })}>사진 올리기</button>
+          <span className="muted small">찍은 사진에 제목만 붙이면 벽에 걸려요. 공개일 전까지는 폴라로이드 뒷면만 보여요.</span>
         </div>
       )}
       {pending.length > 0 && (
@@ -135,7 +135,7 @@ function ReportLink({ id }: { id: string }) {
 }
 
 function AlbumEditor({ init, mates, onDone }: { init: Partial<Mine>; mates: { id: string; name: string }[]; onDone: () => void }) {
-  const [f, setF] = useState({ category: init.category || 'first_meet', title: init.title || '', story: init.story || '', taken_on: init.taken_on || '', anonymous: !!init.anonymous });
+  const [f, setF] = useState({ category: init.category || 'free', title: init.title || '', story: init.story || '', taken_on: init.taken_on || '', anonymous: !!init.anonymous });
   const [id, setId] = useState<string | null>(init.id || null);
   const idRef = useRef<string | null>(init.id || null);
   const fRef = useRef<any>(null);
@@ -152,8 +152,7 @@ function AlbumEditor({ init, mates, onDone }: { init: Partial<Mine>; mates: { id
   fRef.current = f;
   const persist = async (): Promise<string | null> => {
     const cur = fRef.current;
-    if (!cur.title.trim()) { setErr('사진 제목을 적어 주세요.'); return null; }
-    const payload = { ...cur, taken_on: cur.taken_on || null };
+    const payload = { ...cur, title: cur.title.trim() || '우리의 순간', taken_on: cur.taken_on || null };
     if (idRef.current) {
       const { error } = await supabase.from('album_posts').update(payload).eq('id', idRef.current);
       if (error) { setErr(errMsg(error)); return null; }
@@ -187,27 +186,22 @@ function AlbumEditor({ init, mates, onDone }: { init: Partial<Mine>; mates: { id
     await supabase.from('album_posts').delete().eq('id', id);
     onDone();
   };
+  const submitSimple = async () => {
+    setBusy(true); setErr('');
+    if (!idRef.current && !f.title.trim()) { setErr('사진을 올리거나 제목을 적어 주세요.'); setBusy(false); return; }
+    const pid = await persist();
+    if (pid) onDone();
+    setBusy(false);
+  };
   return (
     <div className="stack">
-      <h3 className="serif">{init.id ? '추억 고치기' : '우리의 추억 추가하기'}</h3>
-      <Choice label="사진 카테고리" value={f.category} options={Object.entries(ALBUM_CATS) as any} onChange={(v) => setF({ ...f, category: v })} />
-      <label className="field"><span className="label">사진 제목</span><input maxLength={60} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="예: 첫 팀 프로젝트 마감 날" /></label>
-      <label className="field"><span className="label">짧은 이야기 <span className="muted">({f.story.length}/300)</span></span><textarea rows={4} maxLength={300} value={f.story} onChange={(e) => setF({ ...f, story: e.target.value })} /></label>
-      <label className="field"><span className="label">사진을 찍은 날짜 <span className="muted">(선택)</span></span><input type="date" value={f.taken_on} onChange={(e) => setF({ ...f, taken_on: e.target.value })} /></label>
-      <Toggle checked={f.anonymous} onChange={(v) => setF({ ...f, anonymous: v })} label="익명으로 남기기" />
-      <div className="field">
-        <span className="label">사진 속 동료 태그 <span className="muted">(선택 · 동료가 동의해야 이름이 보여요)</span></span>
-        <div className="chips">
-          {mates.map((m) => {
-            const on = tags.includes(m.id);
-            return <button key={m.id} type="button" className={`chip ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => setTags(on ? tags.filter((t) => t !== m.id) : [...tags, m.id])}>{m.name}</button>;
-          })}
-        </div>
-      </div>
+      <h3 className="serif">{init.id ? '추억 고치기' : '우리의 추억 걸기'}</h3>
+      <p className="small muted">사진 한 장과 제목만 있으면 돼요.</p>
       <PhotoManager parentType="album" parentId={id} ensureParent={persist} />
+      <label className="field"><span className="label">제목</span><input maxLength={60} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="예: 첫 팀 프로젝트 마감 날" /></label>
       {err && <div className="alert">{err}</div>}
       <div className="row gap">
-        <button className="btn primary" disabled={busy} onClick={submit}>{init.id ? '저장하기' : '벽에 걸기'}</button>
+        <button className="btn primary" disabled={busy} onClick={submitSimple}>{init.id ? '저장하기' : '벽에 걸기'}</button>
         {id && <button className="btn ghost" onClick={remove}>지우기</button>}
       </div>
     </div>
