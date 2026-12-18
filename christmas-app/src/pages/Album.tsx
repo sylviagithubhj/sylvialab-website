@@ -27,7 +27,8 @@ export default function Album() {
   const [requests, setRequests] = useState<any[]>([]);
   const [editing, setEditing] = useState<Partial<Mine> | null>(null);
   const [view, setView] = useState<Wall | null>(null);
-  const [flipped, setFlipped] = useState(false);
+  const [opened, setOpened] = useState<Set<string>>(new Set());
+  const toggle = (id: string) => setOpened((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const seen = useRef<Set<string>>(new Set());
   const [fresh, setFresh] = useState<Set<string>>(new Set());
 
@@ -44,11 +45,6 @@ export default function Album() {
     rpc<any[]>('my_tag_requests').then((d) => setRequests(d || [])).catch(() => {});
   };
   useEffect(() => { load(); const t = setInterval(load, 30000); return () => clearInterval(t); }, [revealed]);
-  useEffect(() => {
-    if (!revealed || !wall) return;
-    const t = setTimeout(() => setFlipped(true), 400);
-    return () => clearTimeout(t);
-  }, [revealed, wall?.length]);
 
   const answer = async (post: string, ok: boolean) => { await rpc('answer_tag', { p_post: post, p_ok: ok }); load(); };
   const pending = requests.filter((r) => r.approved === null);
@@ -58,7 +54,7 @@ export default function Album() {
       {!revealed && (
         <div className="row gap wrap">
           <button className="btn primary" onClick={() => setEditing({ category: 'free', title: '', story: '', taken_on: null, anonymous: false })}>사진 올리기</button>
-          <span className="muted small">찍은 사진에 제목만 붙이면 벽에 걸려요. 공개일 전까지는 폴라로이드 뒷면만 보여요.</span>
+          <span className="muted small">제목과 사진만 올리면 벽에 걸려요. 폴라로이드를 누르면 뒤집히면서 사진이 보여요.</span>
         </div>
       )}
       {pending.length > 0 && (
@@ -84,19 +80,23 @@ export default function Album() {
           <div className="string" aria-hidden="true" />
           {wall.map((p, i) => {
             const tilt = p.wall_tilt ?? ((i * 7) % 11) - 5;
-            const showFront = revealed && flipped;
+            const open = opened.has(p.id);
             return (
-              <button key={p.id} className={`polaroid ${showFront ? 'flipped' : ''} ${fresh.has(p.id) ? 'hang' : ''}`} style={{ ['--tilt' as any]: `${tilt}deg`, transitionDelay: `${(i % 12) * 0.12}s` }}
-                onClick={() => (revealed ? setView(p) : undefined)} aria-label={revealed ? `${p.title} 추억 보기` : '봉인된 추억'}>
+              <div key={p.id} className={`polaroid ${open ? 'flipped' : ''} ${fresh.has(p.id) ? 'hang' : ''}`} style={{ ['--tilt' as any]: `${tilt}deg` }}>
                 <span className="tape" aria-hidden="true" />
-                <span className="pol-inner">
-                  <span className="pol-back"><span className="serif">{openDay()}</span>{p.is_mine && <span className="tiny">내가 남긴 추억</span>}</span>
+                <button type="button" className="pol-inner" onClick={() => toggle(p.id)} aria-pressed={open} aria-label={open ? `${p.title} 사진 접기` : `${p.title} 사진 펼치기`}>
+                  <span className="pol-back">
+                    <span className="pol-title hand">{p.title}</span>
+                    <span className="tiny pol-hint">눌러서 사진 보기 ↺</span>
+                    {p.is_mine && <span className="tiny">내가 올린 추억</span>}
+                  </span>
                   <span className="pol-front">
-                    {revealed && (p.photo_count ? <Thumb id={p.id} /> : <div className="pol-ph" />)}
+                    {open && (p.photo_count ? <Thumb id={p.id} /> : <div className="pol-ph" />)}
                     <span className="pol-cap hand">{p.title}</span>
                   </span>
-                </span>
-              </button>
+                </button>
+                {open && <button type="button" className="pol-zoom" onClick={() => setView(p)}>크게 보기</button>}
+              </div>
             );
           })}
         </div>
@@ -196,9 +196,9 @@ function AlbumEditor({ init, mates, onDone }: { init: Partial<Mine>; mates: { id
   return (
     <div className="stack">
       <h3 className="serif">{init.id ? '추억 고치기' : '우리의 추억 걸기'}</h3>
-      <p className="small muted">사진 한 장과 제목만 있으면 돼요.</p>
-      <PhotoManager parentType="album" parentId={id} ensureParent={persist} />
-      <label className="field"><span className="label">제목</span><input maxLength={60} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="예: 첫 팀 프로젝트 마감 날" /></label>
+      <p className="small muted">제목 한 줄과 사진만 있으면 돼요. 걸자마자 12기 모두가 눌러서 볼 수 있어요.</p>
+      <label className="field"><span className="label">1. 제목</span><input maxLength={60} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="예: 첫 팀 프로젝트 마감 날" /></label>
+      <PhotoManager parentType="album" parentId={id} ensureParent={persist} label={<>2. 사진 <span className="muted">(찍거나 고르기)</span></>} />
       {err && <div className="alert">{err}</div>}
       <div className="row gap">
         <button className="btn primary" disabled={busy} onClick={submitSimple}>{init.id ? '저장하기' : '벽에 걸기'}</button>

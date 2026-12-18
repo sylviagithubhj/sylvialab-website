@@ -51,8 +51,8 @@ async function prepare(file: File): Promise<{ blob: Blob; type: string; ext: str
   return { blob: finalBlob, type: finalType, ext: finalType === 'image/jpeg' ? 'jpg' : finalType.split('/')[1] };
 }
 
-export function PhotoManager({ parentType, parentId, ensureParent, disabled, hint }: {
-  parentType: string; parentId: string | null; ensureParent: () => Promise<string | null>; disabled?: boolean; hint?: string;
+export function PhotoManager({ parentType, parentId, ensureParent, disabled, hint, label }: {
+  parentType: string; parentId: string | null; ensureParent: () => Promise<string | null>; disabled?: boolean; hint?: string; label?: React.ReactNode;
 }) {
   const [items, setItems] = useState<Att[]>([]);
   const [pending, setPending] = useState<Pending[]>([]);
@@ -118,7 +118,7 @@ export function PhotoManager({ parentType, parentId, ensureParent, disabled, hin
 
   return (
     <div className="field">
-      <div className="label">사진 첨부 <span className="muted">(선택 · 최대 5장, 장당 10MB)</span></div>
+      <div className="label">{label ?? <>사진 첨부 <span className="muted">(선택 · 최대 5장, 장당 10MB)</span></>}</div>
       {hint && <div className="hint">어울리는 사진: {hint}</div>}
       <div
         className={`dropzone ${over ? 'over' : ''} ${disabled ? 'disabled' : ''}`}
