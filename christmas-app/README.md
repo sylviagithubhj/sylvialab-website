@@ -3,8 +3,9 @@
 코드잇 프로덕트 디자인 12기 34명이 함께 만드는 디지털 크리스마스 타임캡슐이에요.
 화면은 **https://sylvialab.kr/christmas/** 에서 열리고, 데이터는 Supabase에 저장돼요.
 
-- 화면(완성본): `sylvialab-website/christmas/` — Vercel이 그대로 올려요
+- 화면(완성본): **sylvia-site** 저장소의 `christmas/` 폴더 — sylvialab.kr(GitHub Pages)이 그대로 올려요
 - 소스 코드: 이 폴더 `christmas-app/` — 웹에는 공개되지 않아요
+- Supabase 프로젝트: Sylvia 조직의 `dear-our-christmas`
 
 ## 처음 한 번만 하는 설정 (약 20분)
 
@@ -28,7 +29,7 @@
 ### 3. 사이트에 연결하기
 
 1. Supabase **Project Settings → API**에서 **Project URL**과 **anon public** 키를 복사해요.
-2. GitHub에서 `sylvialab-website/christmas/config.js`를 열고 연필(Edit) 버튼을 눌러 두 값을 붙여 넣은 뒤 **Commit changes**.
+2. GitHub **sylvia-site** 저장소에서 `christmas/config.js`를 열고 연필(Edit) 버튼을 눌러 두 값을 붙여 넣은 뒤 **Commit changes**.
    **service_role 키는 절대 넣지 마세요.** anon 키는 공개돼도 괜찮아요. 실제 보호는 데이터베이스 규칙이 해요.
 3. 1~2분 뒤 https://sylvialab.kr/christmas/ 에 로그인 화면이 보이면 끝이에요.
 
@@ -52,10 +53,10 @@
 ```bash
 cd christmas-app
 npm install
-npm run build:site   # sylvialab-website/christmas 를 새로 만들어요 (config.js는 그대로 둬요)
+npm run build:site   # 옆에 받아 둔 sylvia-site/christmas 를 새로 만들어요 (config.js는 그대로 둬요)
 ```
 
-그 다음 커밋하고 푸시하면 Vercel이 다시 배포해요.
+그 다음 sylvia-site 저장소에서 커밋하고 푸시하면 1~2분 뒤 sylvialab.kr에 반영돼요.
 
 ## 확인한 것
 
