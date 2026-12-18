@@ -41,7 +41,7 @@ export function OrnamentList() {
     );
   };
   return (
-    <Page title="나만의 크리스마스 오너먼트" sub={`여기 쓴 마음은 ${openDay()}에 12기 모두가 함께 열어 봐요. 그전까지는 내용 없이 장식만 트리에 반짝여요. 나만 보고 싶으면 “나만 보기”를 켜면 돼요.`} eyebrow="MY ORNAMENTS">
+    <Page title="나만의 크리스마스 오너먼트" sub={`여기 쓴 마음은 ${openDay()}에 12기 모두가 함께 열어 봐요. 이름은 가려져서 올라가니 편하게 적어 주세요.`} eyebrow="MY ORNAMENTS">
       {!mine ? <Loading /> : (
         <>
           <div className="kind-grid">{KINDS.filter((k) => k.core).map(card)}</div>
@@ -62,7 +62,7 @@ export function OrnamentEditor() {
   const { revealed } = useEvent();
   const { rows: decor } = useLiveTree();
   const [row, setRow] = useState<Row | null>(null);
-  const [form, setForm] = useState<Omit<Row, 'id' | 'kind' | 'status'>>({ content: '', ...presetFor(k.shape), emoji: '', anonymous: false, show_name_before: false, visibility: 'public', pos_x: null, pos_y: null });
+  const [form, setForm] = useState<Omit<Row, 'id' | 'kind' | 'status'>>({ content: '', ...presetFor(k.shape), emoji: '', anonymous: true, show_name_before: false, visibility: 'public', pos_x: null, pos_y: null });
   const [loaded, setLoaded] = useState(false);
   const [save, setSave] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [err, setErr] = useState('');
@@ -162,18 +162,15 @@ export function OrnamentEditor() {
                 })}
               </div>
             </div>
-            <div className="field">
-              <span className="label">3. 누가 볼까요?</span>
-              <div className="who-grid" role="radiogroup" aria-label="누가 볼까요">
-                <button type="button" role="radio" aria-checked={form.visibility === 'public'} className={`who-opt ${form.visibility === 'public' ? 'on' : ''}`} onClick={() => set({ visibility: 'public' })}>
-                  <b>👥 12기 모두</b><span>{openDay()}에 다 같이 열어요. 그전엔 트리에 장식만 보여요.</span>
-                </button>
-                <button type="button" role="radio" aria-checked={form.visibility === 'private'} className={`who-opt ${form.visibility === 'private' ? 'on' : ''}`} onClick={() => set({ visibility: 'private' })}>
-                  <b>🔒 나만 보기</b><span>트리에 달지 않고 {openDay()}에 나만 열어 봐요.</span>
-                </button>
+            {form.visibility === 'public' ? (
+              <div className="share-note">
+                <b>👥 {openDay()}에 12기 모두와 함께 열어요</b>
+                <span>{form.anonymous ? '이름은 가려져서 “12기의 어느 동료로부터”로 올라가요.' : '내 이름과 함께 올라가요.'}</span>
+                <Toggle checked={!form.anonymous} onChange={(v) => set({ anonymous: !v, show_name_before: v ? form.show_name_before : false })} label="내 이름 보이기" />
               </div>
-            </div>
-            {form.visibility === 'public' && <Toggle checked={form.anonymous} onChange={(v) => set({ anonymous: v, show_name_before: v ? false : form.show_name_before })} label="이름 숨기기 (익명)" hint="모두에게 “12기의 어느 동료로부터”로 보여요." />}
+            ) : (
+              <div className="share-note"><b>🔒 나만 보기</b><span>트리에 달지 않고 {openDay()}에 나만 열어 봐요.</span></div>
+            )}
             <div className="row gap wrap">
               <button className="btn primary" onClick={hang}>{row?.status === 'done' ? '변경 내용 저장하기' : form.visibility === 'public' ? '트리에 달기' : '저장하기'}</button>
               {row && <button className="btn ghost" onClick={remove}>지우기</button>}
@@ -181,7 +178,7 @@ export function OrnamentEditor() {
             </div>
             {err && <div className="alert" role="alert">{err}</div>}
             <details className="more">
-              <summary>더 하고 싶다면 <span className="muted">(선택 · 사진, 이모지, 트리 위치)</span></summary>
+              <summary>더 하고 싶다면 <span className="muted">(선택 · 사진, 이모지, 위치, 나만 보기)</span></summary>
               <div className="stack">
                 <PhotoManager parentType="ornament" parentId={row?.id || null} ensureParent={ensureRow} hint={k.photoHint} />
                 <Choice label="작은 이모지" value={form.emoji} options={EMOJIS.map((e) => [e, e || '없음']) as any} onChange={(v) => set({ emoji: v })} />
@@ -193,6 +190,7 @@ export function OrnamentEditor() {
                   </div>
                 )}
                 {!form.anonymous && <Toggle checked={form.show_name_before} onChange={(v) => set({ show_name_before: v })} label="공개 전에도 트리에 내 이름 보이기" hint="내용은 여전히 봉인돼요." />}
+                <Toggle checked={form.visibility === 'private'} onChange={(v) => set({ visibility: v ? 'private' : 'public' })} label="나만 보기" hint="트리에 달지 않고 공개일에 나만 열어 봐요." />
               </div>
             </details>
             <p className="muted small">공개일 전까지는 언제든 고치거나 지울 수 있어요.</p>
