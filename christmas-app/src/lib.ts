@@ -89,7 +89,7 @@ export const ALBUM_CATS: Record<string, string> = {
 
 // ---------- 서버 시간 기준 공개 상태 ----------
 type EventInfo = { revealAt: number; offset: number; loaded: boolean; at?: number };
-let eventCache: EventInfo = { revealAt: Date.parse('2027-01-31T09:00:00+09:00'), offset: 0, loaded: false };
+let eventCache: EventInfo = { revealAt: Date.parse('2026-12-31T09:00:00+09:00'), offset: 0, loaded: false };
 // 공개일을 "1월 31일"처럼 한국 시간으로 보여줘요 (관리자가 바꾸면 따라 바뀌어요)
 export const openDay = () => { const d = new Date(eventCache.revealAt + 9 * 3600e3); return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`; };
 export const openDayEn = () => new Date(eventCache.revealAt + 9 * 3600e3).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric', year: 'numeric' }).toUpperCase();
