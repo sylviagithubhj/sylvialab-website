@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { openDay, supabase, KINDS, kindOf, SHAPES, COLORS, FINISHES, PATTERNS, EMOJIS, useEvent, errMsg, Kind } from '../lib';
 import Ornament from '../components/Ornament';
 import Tree from '../components/Tree';
@@ -23,41 +23,108 @@ const PRESETS = [
 
 const presetFor = (shape: string) => { const p = PRESETS.find((x) => x.shape === shape) || PRESETS[0]; return { shape: p.shape, color: p.color, finish: p.finish, pattern: p.pattern }; };
 
+const randomPreset = () => PRESETS[Math.floor(Math.random() * PRESETS.length)];
+
+// 포스트잇처럼 금방 쓰고, 랜덤 오너먼트로 바로 트리에 달아요. 같은 질문에 여러 개 달 수 있어요.
 export function OrnamentList() {
+  const [sp, setSp] = useSearchParams();
+  const { revealed } = useEvent();
+  const kid = (KINDS.find((x) => x.id === sp.get('k'))?.id || 'wish') as Kind;
+  const k = kindOf(kid);
   const [mine, setMine] = useState<Row[] | null>(null);
-  useEffect(() => { supabase.from('ornaments').select('*').then(({ data }) => setMine((data || []) as Row[])); }, []);
-  const st = (k: string) => mine?.find((m) => m.kind === k);
-  const card = (k: (typeof KINDS)[number]) => {
-    const r = st(k.id);
-    return (
-      <Link key={k.id} to={`/ornaments/${k.id}`} className="kind-card">
-        <Ornament d={r || { shape: k.shape, color: k.color, finish: 'glass', pattern: 'simple' }} size={54} />
-        <div>
-          <div className="kind-title">{k.title}{k.id === 'wish' && <span className="req">필수</span>}</div>
-          <div className="kind-q">{k.q}</div>
-          <div className={`kind-st ${r?.status || 'none'}`}>{r?.status === 'done' ? (r.visibility === 'private' ? '🔒 나만 보기로 저장됨' : `👥 트리에 달림 · ${openDay()}에 모두 공개`) : r ? '작성 중' : '아직 비어 있어요'}</div>
-        </div>
-      </Link>
-    );
+  const [text, setText] = useState('');
+  const [showName, setShowName] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const [pop, setPop] = useState<{ key: number; d: any } | null>(null);
+  const [moreQ, setMoreQ] = useState(!k.core);
+  const load = () => supabase.from('ornaments').select('*').eq('status', 'done').order('created_at', { ascending: false }).then(({ data }) => setMine((data || []) as Row[]));
+  useEffect(() => { load(); }, []);
+  const pick = (id: string) => { setSp({ k: id }, { replace: true }); setErr(''); };
+
+  const hang = async (e?: React.FormEvent) => {
+    e?.preventDefault(); setErr('');
+    if (!text.trim()) { setErr('한 줄만 적어 주세요.'); return; }
+    setBusy(true);
+    const p = randomPreset();
+    const { error } = await supabase.from('ornaments').insert({
+      kind: k.id, content: text.trim(), shape: p.shape, color: p.color, finish: p.finish, pattern: p.pattern,
+      emoji: '', anonymous: !showName, visibility: 'public', status: 'done',
+    });
+    setBusy(false);
+    if (error) { setErr(errMsg(error)); return; }
+    setText(''); setPop({ key: Date.now(), d: p }); load();
+    setTimeout(() => setPop(null), 2200);
   };
+  const remove = async (r: Row) => {
+    if (!confirm('이 오너먼트를 지울까요?')) return;
+    await deleteAttachmentsOf('ornament', r.id);
+    const { error } = await supabase.from('ornaments').delete().eq('id', r.id);
+    if (error) setErr(errMsg(error)); else load();
+  };
+  const count = (id: string) => (mine || []).filter((r) => r.kind === id).length;
+
   return (
-    <Page title="나만의 크리스마스 오너먼트" sub={`여기 쓴 마음은 ${openDay()}에 12기 모두가 함께 열어 봐요. 이름은 가려져서 올라가니 편하게 적어 주세요.`} eyebrow="MY ORNAMENTS">
-      {!mine ? <Loading /> : (
-        <>
-          <div className="kind-grid">{KINDS.filter((k) => k.core).map(card)}</div>
-          <details className="more dark">
-            <summary>가볍게 하나 더 <span className="muted">(선택 · 밈, 명대사, 플레이리스트…)</span></summary>
-            <div className="kind-grid">{KINDS.filter((k) => !k.core).map(card)}</div>
-          </details>
-        </>
+    <Page title="소원 오너먼트" sub={`포스트잇처럼 한 줄씩 적어 트리에 달아요. 몇 개든 괜찮아요. ${openDay()}에 12기 모두가 함께 열어 봐요.`} eyebrow="MY ORNAMENTS">
+      {!revealed && (
+        <form className="paper card-pad stack postit" onSubmit={hang}>
+          <div className="chips q-chips" role="radiogroup" aria-label="질문 고르기">
+            {KINDS.filter((x) => x.core || moreQ).map((x) => (
+              <button key={x.id} type="button" role="radio" aria-checked={x.id === k.id} className={`chip ${x.id === k.id ? 'on' : ''}`} onClick={() => pick(x.id)}>
+                {x.title}{count(x.id) ? ` · ${count(x.id)}` : ''}
+              </button>
+            ))}
+            {!moreQ && <button type="button" className="chip ghost-chip" onClick={() => setMoreQ(true)}>＋ 가벼운 질문</button>}
+          </div>
+          <label className="field">
+            <span className="label q-text">{k.q}</span>
+            <textarea rows={3} maxLength={300} value={text} onChange={(e) => setText(e.target.value)} placeholder={`예: ${k.ex}`}
+              onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) hang(); }} />
+          </label>
+          <div className="row gap wrap between">
+            <Toggle checked={showName} onChange={setShowName} label="내 이름 보이기" hint={showName ? '내 이름과 함께 올라가요.' : '이름은 가려져서 올라가요.'} />
+            <button className="btn primary" disabled={busy}>{busy ? '다는 중…' : '트리에 달기 ✨'}</button>
+          </div>
+          {err && <div className="alert" role="alert">{err}</div>}
+          {pop && (
+            <div className="pop-done" key={pop.key} role="status">
+              <span className="pop-orn"><Ornament d={pop.d} size={56} /></span>
+              <span>트리에 달았어요! 하나 더 써 볼까요?</span>
+            </div>
+          )}
+        </form>
+      )}
+      <h2 className="h2">내가 단 오너먼트 {mine ? `${mine.length}개` : ''}</h2>
+      {!mine ? <Loading /> : mine.length === 0 ? <p className="muted">아직 없어요. 위에 첫 소원을 적어 보세요.</p> : (
+        <div className="my-orns">
+          {mine.map((r) => (
+            <div key={r.id} className="my-orn">
+              <Ornament d={r} size={44} />
+              <div className="my-orn-body">
+                <div className="small gold">{kindOf(r.kind).title}{r.visibility === 'private' ? ' · 🔒 나만 보기' : r.anonymous ? ' · 이름 가림' : ' · 이름 보임'}</div>
+                <div className="clip">{r.content}</div>
+              </div>
+              {!revealed && <div className="row gap">
+                <Link className="link small" to={`/ornaments/${r.id}`}>꾸미기</Link>
+                <button className="link small" onClick={() => remove(r)}>지우기</button>
+              </div>}
+            </div>
+          ))}
+        </div>
       )}
     </Page>
   );
 }
 
 export function OrnamentEditor() {
-  const { kind } = useParams();
-  const k = kindOf(kind || 'wish');
+  const { kind: oid } = useParams();
+  if (oid && KINDS.some((x) => x.id === oid)) return <Navigate to={`/ornaments?k=${oid}`} replace />;
+  return <OrnamentEditorById id={oid || ''} />;
+}
+
+function OrnamentEditorById({ id: oid }: { id: string }) {
+  const [kindId, setKindId] = useState<string>('wish');
+  const k = kindOf(kindId);
   const nav = useNavigate();
   const { revealed } = useEvent();
   const { rows: decor } = useLiveTree();
@@ -72,11 +139,11 @@ export function OrnamentEditor() {
   const rowId = useRef<string | null>(null);
 
   useEffect(() => {
-    supabase.from('ornaments').select('*').eq('kind', k.id).maybeSingle().then(({ data }) => {
-      if (data) { setRow(data as Row); rowId.current = (data as any).id; const d: any = data; setForm({ content: d.content, shape: d.shape, color: d.color, finish: d.finish, pattern: d.pattern, emoji: d.emoji, anonymous: d.anonymous, show_name_before: d.show_name_before, visibility: d.visibility, pos_x: d.pos_x, pos_y: d.pos_y }); }
+    supabase.from('ornaments').select('*').eq('id', oid).maybeSingle().then(({ data }) => {
+      if (data) { setKindId((data as any).kind); setRow(data as Row); rowId.current = (data as any).id; const d: any = data; setForm({ content: d.content, shape: d.shape, color: d.color, finish: d.finish, pattern: d.pattern, emoji: d.emoji, anonymous: d.anonymous, show_name_before: d.show_name_before, visibility: d.visibility, pos_x: d.pos_x, pos_y: d.pos_y }); }
       setLoaded(true);
     });
-  }, [k.id]);
+  }, [oid]);
 
   const set = (patch: Partial<typeof form>) => { dirty.current = true; setForm((f) => ({ ...f, ...patch })); };
 
@@ -116,9 +183,7 @@ export function OrnamentEditor() {
     if (error) { setErr(errMsg(error)); return; }
     dirty.current = false;
     setRow((r) => (r ? { ...r, status: 'done' } : r));
-    if (form.visibility === 'private') { nav('/ornaments'); return; }
-    setFlying(true);
-    setTimeout(() => nav('/'), 1700);
+    nav(`/ornaments?k=${k.id}`);
   };
 
   const remove = async () => {

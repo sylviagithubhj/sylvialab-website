@@ -19,17 +19,43 @@ export function LetterList() {
   const mates = useMates();
   const [rows, setRows] = useState<LetterRow[] | null>(null);
   const { revealed } = useEvent();
-  useEffect(() => { supabase.from('letters').select('*').order('created_at', { ascending: false }).then(({ data }) => setRows((data || []) as LetterRow[])); }, []);
+  const [santaName, setSantaName] = useState('');
+  const [santaDone, setSantaDone] = useState(false);
+  const [futureDone, setFutureDone] = useState(false);
+  useEffect(() => {
+    supabase.from('letters').select('*').order('created_at', { ascending: false }).then(({ data }) => setRows((data || []) as LetterRow[]));
+    rpc<any[]>('my_santa').then((d) => setSantaName(d?.[0]?.receiver_name || '')).catch(() => {});
+    supabase.from('santa_letters').select('status').maybeSingle().then(({ data }) => setSantaDone((data as any)?.status === 'sealed'));
+    supabase.from('future_letters').select('status').maybeSingle().then(({ data }) => setFutureDone((data as any)?.status === 'sealed'));
+  }, []);
   const nameOf = (id: string) => mates.find((m) => m.id === id)?.name || '동료';
   return (
-    <Page title="Dear, You" sub={`받는 사람만 ${openDay()} 아침에 열어볼 수 있는 편지예요. 한 사람에게만 보내지 않아도 돼요. 여러 동료에게 마음을 전해 보세요.`} eyebrow="LETTERS">
-      <div className="row gap wrap">
-        {!revealed && <Link className="btn primary" to="/letters/new">새 편지 쓰기</Link>}
-        <Link className="btn ghost" to="/santa">시크릿 산타 편지</Link>
-        <Link className="btn ghost" to="/future">미래의 나에게</Link>
+    <Page title="Dear, You" sub="어떤 편지를 써 볼까요? 카드를 눌러 바로 시작해요." eyebrow="LETTERS">
+      <div className="letter-cards">
+        <Link to={revealed ? '/mailbox' : '/letters/new'} className="letter-card">
+          <span className="lc-icon" aria-hidden="true">💌</span>
+          <b>동료에게 편지</b>
+          <span className="lc-desc">고마웠던 동료, 응원하고 싶은 동료에게. 받는 사람만 {openDay()}에 열어요. 몇 통이든 괜찮아요.</span>
+          {rows && rows.length > 0 && <span className="lc-state">✓ {rows.filter((r) => r.status === 'sealed').length}통 봉인했어요</span>}
+          <span className="lc-cta">{revealed ? '우편함 보기' : '편지 쓰기 →'}</span>
+        </Link>
+        <Link to="/santa" className="letter-card">
+          <span className="lc-icon" aria-hidden="true">🎅</span>
+          <b>시크릿 산타</b>
+          <span className="lc-desc">{santaName ? `내가 몰래 응원할 사람은 ${santaName}님이에요.` : '랜덤으로 정해진 한 명에게 몰래 응원 편지와 마음의 선물을 보내요.'}</span>
+          {santaDone && <span className="lc-state">✓ 봉인했어요</span>}
+          <span className="lc-cta">{santaDone ? '다시 보기' : '산타 편지 쓰기 →'}</span>
+        </Link>
+        <Link to="/future" className="letter-card">
+          <span className="lc-icon" aria-hidden="true">✉️</span>
+          <b>미래의 나에게</b>
+          <span className="lc-desc">2027년의 나에게 보내는 편지예요. 나만 볼 수 있어요.</span>
+          {futureDone && <span className="lc-state">✓ 봉인했어요</span>}
+          <span className="lc-cta">{futureDone ? '다시 보기' : '나에게 쓰기 →'}</span>
+        </Link>
       </div>
       <h2 className="h2">내가 쓴 편지</h2>
-      {!rows ? <Loading /> : rows.length === 0 ? <p className="muted">아직 쓴 편지가 없어요. 고마웠던 동료 한 명을 떠올려 보세요.</p> : (
+      {!rows ? <Loading /> : rows.length === 0 ? <p className="muted">아직 동료에게 쓴 편지가 없어요.</p> : (
         <div className="env-grid">
           {rows.map((r) => (
             <Link key={r.id} to={`/letters/${r.id}`} className="env-item">

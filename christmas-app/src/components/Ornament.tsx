@@ -87,3 +87,22 @@ export function autoPos(id: string) {
   const y = TREE.apexY + 0.1 + Math.sqrt(r1) * (TREE.baseY - TREE.apexY - 0.14);
   return clampToTree(0.5 + (r2 - 0.5) * 2 * TREE.halfW, y);
 }
+
+// 겹치지 않게 미리 정해 둔 자리 (먼저 단 오너먼트부터 트리 전체에 고르게 퍼져요)
+function buildSlots() {
+  const out: { x: number; y: number; h: number }[] = [];
+  const layer = (step: number, off: number) => {
+    for (let y = TREE.apexY + 0.13 + off; y < TREE.baseY - 0.04; y += step * 0.86) {
+      const hw = ((y - TREE.apexY) / (TREE.baseY - TREE.apexY)) * TREE.halfW * 0.86;
+      const n = Math.max(1, Math.floor((hw * 2) / step));
+      for (let i = 0; i < n; i++) {
+        const x = 0.5 - hw + ((i + 0.5 + (off ? 0.5 : 0)) * (hw * 2)) / n;
+        if (Math.abs(x - 0.5) <= hw) out.push({ x, y, h: Math.abs(Math.sin(x * 91.7 + y * 47.3) * 1000) % 1 });
+      }
+    }
+  };
+  const a: typeof out = []; const b: typeof out = [];
+  layer(0.075, 0); a.push(...out.splice(0)); layer(0.075, 0.0375); b.push(...out.splice(0));
+  return [...a.sort((p, q) => p.h - q.h), ...b.sort((p, q) => p.h - q.h)].map(({ x, y }) => clampToTree(x, y));
+}
+export const SLOTS = buildSlots();

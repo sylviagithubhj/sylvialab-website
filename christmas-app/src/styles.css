@@ -423,3 +423,26 @@ button.pol-inner { display: block; width: 100%; height: 100%; padding: 0; border
 .share-note { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 14px; background: #f3ead8; }
 .share-note > span { font-size: 13.5px; color: var(--ink-soft); }
 .share-note .toggle { margin-top: 6px; }
+
+.postit { background: #fff6c9; background-image: none; transform: rotate(-.4deg); border-radius: 6px; box-shadow: 0 14px 40px rgba(0,0,0,.35); }
+.postit textarea { background: rgba(255,255,255,.65); border-color: #e7d68f; font-size: 17px; }
+.q-chips .chip { background: rgba(255,255,255,.6); }
+.q-chips .chip.on { background: var(--burgundy); color: #fff; }
+.ghost-chip { border-style: dashed; }
+.q-text { font-size: 17px; }
+.row.between { justify-content: space-between; }
+.pop-done { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; background: #1d4a33; color: #fff3d0; animation: popin .5s ease-out; }
+.pop-orn { animation: flyup 1.6s ease-in forwards; display: inline-block; }
+@keyframes popin { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes flyup { 0% { transform: translateY(0) scale(1); } 60% { transform: translateY(-14px) scale(1.15); } 100% { transform: translateY(-4px) scale(1); } }
+.my-orns { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+.my-orn { display: flex; gap: 12px; align-items: center; background: rgba(8,24,16,.42); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+.my-orn-body { flex: 1; min-width: 0; }
+.letter-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 6px; }
+.letter-card { display: flex; flex-direction: column; gap: 8px; padding: 20px; border-radius: 18px; background: var(--ivory); color: var(--ink); text-decoration: none; box-shadow: 0 14px 40px rgba(0,0,0,.3); transition: transform .2s; }
+.letter-card:hover { transform: translateY(-4px); color: var(--ink); }
+.letter-card .lc-icon { font-size: 40px; line-height: 1; }
+.letter-card b { font-family: var(--serif); font-size: 24px; color: var(--burgundy); }
+.letter-card .lc-desc { font-size: 14.5px; color: var(--ink-soft); flex: 1; }
+.letter-card .lc-state { font-size: 13px; color: #2f6b47; font-weight: 600; }
+.letter-card .lc-cta { align-self: flex-start; margin-top: 4px; padding: 10px 18px; border-radius: 999px; background: var(--burgundy); color: #fff6e6; font-weight: 700; font-size: 15px; }
