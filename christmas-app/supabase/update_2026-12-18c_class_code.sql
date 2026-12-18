@@ -3,8 +3,8 @@
 
 alter table public.event_settings add column if not exists class_code text;
 update public.event_settings set class_code = public.gen_access_code() where id = 1 and class_code is null;
-alter table public.event_settings alter column reveal_at set default '2027-01-31 09:00:00+09';
-update public.event_settings set reveal_at = '2027-01-31 09:00:00+09' where id = 1 and reveal_at = '2026-12-25 09:00:00+09';
+alter table public.event_settings alter column reveal_at set default '2026-12-31 09:00:00+09';
+update public.event_settings set reveal_at = '2026-12-31 09:00:00+09' where id = 1 and reveal_at = '2026-12-25 09:00:00+09';
 
 -- 학생에게는 반 코드가 보이지 않도록 설정 읽기는 공개일 정보만
 revoke select on public.event_settings from authenticated;

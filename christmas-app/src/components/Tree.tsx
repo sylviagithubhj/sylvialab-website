@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import Ornament, { Decor, autoPos, clampToTree } from './Ornament';
+import Ornament, { Decor, autoPos, clampToTree, SLOTS } from './Ornament';
 
 export type TreeItem = Decor & { id: string; pos_x?: number | null; pos_y?: number | null; name?: string | null; locked?: boolean; fresh?: boolean; mine?: boolean; dim?: boolean };
 
@@ -53,8 +53,9 @@ export default function Tree({
           <path d="M0,-28 L8,-9 L28,-8 L12,5 L18,26 L0,14 L-18,26 L-12,5 L-28,-8 L-8,-9 Z" fill={starLit ? '#ffe08a' : '#8a7a4c'} stroke="#f6e3a8" strokeWidth="1.5" />
         </g>
       </svg>
-      {items.map((it) => {
-        const p = it.pos_x != null && it.pos_y != null ? { x: it.pos_x, y: it.pos_y } : autoPos(it.id);
+      {items.map((it, idx) => {
+        const auto = items.slice(0, idx).filter((x) => x.pos_x == null || x.pos_y == null).length;
+        const p = it.pos_x != null && it.pos_y != null ? { x: it.pos_x, y: it.pos_y } : (SLOTS[auto] || autoPos(it.id));
         const Tag: any = onPick && !placing ? 'button' : 'div';
         return (
           <Tag

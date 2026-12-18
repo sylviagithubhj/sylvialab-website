@@ -34,7 +34,7 @@ create table public.profiles (
 
 create table public.event_settings (
   id         int primary key default 1 check (id = 1),
-  reveal_at  timestamptz not null default '2027-01-31 09:00:00+09',
+  reveal_at  timestamptz not null default '2026-12-31 09:00:00+09',
   santa_assigned_at timestamptz,
   updated_at timestamptz not null default now()
 );
@@ -925,8 +925,8 @@ grant execute on function public.admin_overview() to authenticated;
 
 alter table public.event_settings add column if not exists class_code text;
 update public.event_settings set class_code = public.gen_access_code() where id = 1 and class_code is null;
-alter table public.event_settings alter column reveal_at set default '2027-01-31 09:00:00+09';
-update public.event_settings set reveal_at = '2027-01-31 09:00:00+09' where id = 1 and reveal_at = '2026-12-25 09:00:00+09';
+alter table public.event_settings alter column reveal_at set default '2026-12-31 09:00:00+09';
+update public.event_settings set reveal_at = '2026-12-31 09:00:00+09' where id = 1 and reveal_at = '2026-12-25 09:00:00+09';
 
 -- 학생에게는 반 코드가 보이지 않도록 설정 읽기는 공개일 정보만
 revoke select on public.event_settings from authenticated;
@@ -1149,3 +1149,17 @@ begin
     rp.created_at
   from public.reports rp order by rp.resolved, rp.created_at desc;
 end $$;
+-- 같은 질문에 오너먼트를 여러 개 달 수 있게 (한 사람당 최대 40개). 여러 번 실행해도 괜찮아요.
+alter table public.ornaments drop constraint if exists ornaments_author_rid_kind_key;
+
+create or replace function public.limit_ornaments() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if (select count(*) from public.ornaments where author_rid = new.author_rid) >= 40 then
+    raise exception '오너먼트는 한 사람당 40개까지 달 수 있어요.';
+  end if;
+  return new;
+end $$;
+drop trigger if exists ornaments_limit on public.ornaments;
+create trigger ornaments_limit before insert on public.ornaments
+for each row execute function public.limit_ornaments();
