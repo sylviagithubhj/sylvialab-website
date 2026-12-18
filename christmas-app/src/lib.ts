@@ -89,7 +89,10 @@ export const ALBUM_CATS: Record<string, string> = {
 
 // ---------- 서버 시간 기준 공개 상태 ----------
 type EventInfo = { revealAt: number; offset: number; loaded: boolean; at?: number };
-let eventCache: EventInfo = { revealAt: Date.parse('2026-12-25T09:00:00+09:00'), offset: 0, loaded: false };
+let eventCache: EventInfo = { revealAt: Date.parse('2027-01-31T09:00:00+09:00'), offset: 0, loaded: false };
+// 공개일을 "1월 31일"처럼 한국 시간으로 보여줘요 (관리자가 바꾸면 따라 바뀌어요)
+export const openDay = () => { const d = new Date(eventCache.revealAt + 9 * 3600e3); return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`; };
+export const openDayEn = () => new Date(eventCache.revealAt + 9 * 3600e3).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric', year: 'numeric' }).toUpperCase();
 const listeners = new Set<() => void>();
 
 let lastTry = 0;
@@ -138,10 +141,11 @@ export function errMsg(e: any): string {
   const m = String(e?.message || e || '');
   if (m.includes('too_many_attempts')) return '코드를 여러 번 틀렸어요. 10분 뒤에 다시 시도해 주세요.';
   if (m.includes('bad_code')) return '입장 코드가 맞지 않아요. 선생님께 받은 코드를 다시 확인해 주세요.';
-  if (m.includes('not_registered')) return '등록된 이메일이 아니에요. 선생님께 명단 등록을 요청해 주세요.';
-  if (m.includes('already_claimed')) return '이 이름은 이미 다른 계정과 연결되어 있어요. 선생님께 문의해 주세요.';
-  if (m.includes('row-level security') || m.includes('permission')) return '지금은 이 작업을 할 수 없어요. (크리스마스 공개 이후에는 수정할 수 없어요)';
-  if (m.includes('sealed')) return '크리스마스 아침까지 봉인되어 있어요.';
+  if (m.includes('not_registered')) return '명단에 없는 이름이에요. 선생님께 받은 명단의 이름 그대로 적어 주세요.';
+  if (m.includes('bad_class_code')) return '반 코드가 맞지 않아요.';
+  if (m.includes('already_claimed')) return '이 이름은 이미 다른 계정과 연결되어 있어요. 본인이 맞다면 선생님께 말씀해 주세요.';
+  if (m.includes('row-level security') || m.includes('permission')) return '지금은 이 작업을 할 수 없어요. (공개일 이후에는 수정할 수 없어요)';
+  if (m.includes('sealed')) return `${openDay()} 아침까지 봉인되어 있어요.`;
   if (m.includes('santa_letters_exist')) return '이미 작성된 시크릿 산타 편지가 있어요. 다시 배정하면 그 편지들이 지워져요.';
   if (m.includes('Failed to fetch')) return '인터넷 연결을 확인해 주세요.';
   return m || '알 수 없는 오류가 생겼어요.';

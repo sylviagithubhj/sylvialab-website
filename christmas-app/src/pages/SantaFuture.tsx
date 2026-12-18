@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { supabase, rpc, GIFTS, useEvent, errMsg, saveNodeAsImage, downloadBlob } from '../lib';
+import { supabase, rpc, GIFTS, useEvent, errMsg, saveNodeAsImage, downloadBlob, openDay } from '../lib';
 import { useMe } from '../auth';
 import { Page, Toggle, SaveState, Loading } from '../components/UI';
 import { PhotoManager } from '../components/Photos';
@@ -128,7 +128,7 @@ export function Future() {
 
   if (revealed) {
     return (
-      <Page title="Dear, Future Me" sub="2주 전의 내가 보낸 편지가 도착했어요." eyebrow="TO MYSELF">
+      <Page title="Dear, Future Me" sub="크리스마스의 내가 보낸 편지가 도착했어요." eyebrow="TO MYSELF">
         {d.row && d.row.content ? (
           <>
             <LetterSheet ref={sheet} look={look} to={`2027년의 ${me?.name}`} from={`2026년 12월의 ${me?.name}`} type="free" content={d.f.content} photos={{ type: 'future', id: d.row.id }} />
@@ -158,11 +158,11 @@ export function Future() {
         <div className="stack sticky">
           <div className="label light">미리보기</div>
           <LetterSheet look={look} to={`2027년의 ${me?.name}`} from={`2026년 12월의 ${me?.name}`} type="free" content={d.f.content} />
-          <div className="row gap"><button className="btn primary" onClick={async () => { if (await d.seal()) setSealing(true); }}>{d.row?.status === 'sealed' ? '수정 내용 봉인하기' : '크리스마스까지 봉인하기 🔒'}</button><SaveState state={d.save} /></div>
+          <div className="row gap"><button className="btn primary" onClick={async () => { if (await d.seal()) setSealing(true); }}>{d.row?.status === 'sealed' ? '수정 내용 봉인하기' : `${openDay()}까지 봉인하기 🔒`}</button><SaveState state={d.save} /></div>
           {d.err && <div className="alert">{d.err}</div>}
         </div>
       </div>
-      {sealing && <SealAnimation look={look} onDone={() => nav('/')} message={<>미래의 나에게 보내는 편지가 봉인되었어요.<br />크리스마스 아침, 다시 열어볼 수 있어요.</>} />}
+      {sealing && <SealAnimation look={look} onDone={() => nav('/')} message={<>미래의 나에게 보내는 편지가 봉인되었어요.<br />{openDay()} 아침, 다시 열어볼 수 있어요.</>} />}
     </Page>
   );
 }

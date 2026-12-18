@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { supabase, rpc, useEvent, kindOf, KINDS } from '../lib';
+import { supabase, rpc, useEvent, kindOf, KINDS, openDay, openDayEn } from '../lib';
 import { useMe } from '../auth';
 import Tree, { TreeItem } from '../components/Tree';
 import { Countdown, Modal, Sealed } from '../components/UI';
@@ -102,24 +102,24 @@ export default function Village() {
         <div className="eyebrow">CODEIT PRODUCT DESIGN · 12TH</div>
         {revealed ? (
           <>
-            <div className="eyebrow gold">DECEMBER 25, 2026</div>
-            <h1 className="serif hero-title">Merry Christmas!</h1>
-            <p className="hero-sub">2주 전 우리가 남겨둔 마음이 도착했어요.</p>
+            <div className="eyebrow gold">{openDayEn()}</div>
+            <h1 className="serif hero-title">Dear, Our Christmas</h1>
+            <p className="hero-sub">크리스마스에 우리가 남겨둔 마음이 도착했어요.</p>
           </>
         ) : (
           <>
             <h1 className="serif hero-title">Dear, Our Christmas</h1>
             <p className="hero-sub">우리의 마음이 모여, 하나의 크리스마스가 됩니다.</p>
-            <div className="hero-mini">우리의 크리스마스까지</div>
+            <div className="hero-mini">마음을 함께 여는 날까지</div>
             <Countdown />
-            <p className="hero-note">12월 11일, 마음을 담고. 12월 25일, 함께 열어요.</p>
+            <p className="hero-note">크리스마스에 마음을 담고, {openDay()}에 함께 열어요.</p>
           </>
         )}
       </section>
 
       {greet && me && (
         <div className="greet paper" role="status">
-          <p>안녕하세요, {me.name}님. 올해도 정말 고생 많았어요. 크리스마스에 열어볼 마음을 함께 준비해 볼까요?</p>
+          <p>안녕하세요, {me.name}님. 올해도 정말 고생 많았어요. 함께 열어볼 마음을 준비해 볼까요?</p>
           <button className="btn primary sm" onClick={() => setGreet(false)}>좋아요</button>
         </div>
       )}

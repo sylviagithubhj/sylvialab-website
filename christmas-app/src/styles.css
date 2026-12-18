@@ -382,3 +382,6 @@ button.tree-orn:hover { z-index: 3; scale: 1.15; }
 @media print {
   .topbar, .snow { display: none; }
 }
+
+.classcode { font-size: 34px; font-weight: 700; color: var(--burgundy); background: #fffaf0; border: 1px dashed var(--gold-deep); border-radius: 12px; padding: 10px 18px; align-self: flex-start; letter-spacing: .14em; }
+.chips.seg { margin: 4px 0 2px; }

@@ -1,5 +1,5 @@
 import React, { forwardRef, useState } from 'react';
-import { PAPERS, ENVELOPES, STAMPS, WAXES, letterTypeLabel, GIFTS } from '../lib';
+import { PAPERS, ENVELOPES, STAMPS, WAXES, letterTypeLabel, GIFTS, openDay } from '../lib';
 import { PhotoGallery } from './Photos';
 
 export type LetterLook = { paper: string; theme: string; envelope: string; stamp: string; wax: string; stickers: string[] };
@@ -67,7 +67,7 @@ export function SealAnimation({ look, onDone, message }: { look: LetterLook; onD
       </div>
       {stage >= 3 && (
         <div className="seal-msg">
-          <p>{message || <>당신의 마음이 안전하게 봉인되었어요.<br />크리스마스 아침, 소중한 동료에게 전달됩니다.</>}</p>
+          <p>{message || <>당신의 마음이 안전하게 봉인되었어요.<br />{openDay()} 아침, 소중한 동료에게 전달됩니다.</>}</p>
           <button className="btn primary" onClick={onDone}>확인</button>
         </div>
       )}
