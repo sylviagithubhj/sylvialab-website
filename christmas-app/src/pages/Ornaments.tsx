@@ -25,6 +25,25 @@ const presetFor = (shape: string) => { const p = PRESETS.find((x) => x.shape ===
 
 const randomPreset = () => PRESETS[Math.floor(Math.random() * PRESETS.length)];
 
+// 막막할 때 눌러서 시작하는 한 마디
+const STARTERS: Record<string, string[]> = {
+  wish: ['내년 이맘때 나는', '꼭 해 보고 싶은 건', '작게라도 이루고 싶은 건'],
+  praise: ['올해 나 진짜 잘한 건', '힘들었는데도', '처음으로 해낸 건'],
+  moment: ['그날 다 같이', '갑자기 웃음이 터졌던 건', '아직도 생각나는 건'],
+  leave: ['이제 그만할래요,', '2027년에는 안 할 거예요,', '내려놓고 싶은 건'],
+  together: ['12기 모두', '우리 다 같이', '각자의 자리에서'],
+};
+// 많이 달수록 다음 목표가 보여요
+const GOALS = [1, 3, 5, 10, 15, 20, 30, 40];
+const nextGoal = (n: number) => GOALS.find((g) => g > n) || 40;
+const cheer = (n: number) =>
+  n === 0 ? '첫 번째 오너먼트를 달아 볼까요? 한 줄이면 충분해요.'
+  : n < 3 ? '좋아요! 질문마다 하나씩 달아 보면 금방이에요.'
+  : n < 5 ? '트리가 점점 반짝여요. 생각나는 대로 더 적어 봐요.'
+  : n < 10 ? '와, 벌써 이만큼! 열 개까지 가 볼까요?'
+  : n < 20 ? '12기 트리를 혼자 다 채울 기세예요 🎄'
+  : '트리의 주인공이에요. 그래도 생각나면 더 달아도 돼요!';
+
 // 포스트잇처럼 금방 쓰고, 랜덤 오너먼트로 바로 트리에 달아요. 같은 질문에 여러 개 달 수 있어요.
 export function OrnamentList() {
   const [sp, setSp] = useSearchParams();
@@ -38,6 +57,8 @@ export function OrnamentList() {
   const [err, setErr] = useState('');
   const [pop, setPop] = useState<{ key: number; d: any } | null>(null);
   const [moreQ, setMoreQ] = useState(!k.core);
+  const { rows: decor } = useLiveTree();
+  const box = useRef<HTMLTextAreaElement>(null);
   const load = () => supabase.from('ornaments').select('*').eq('status', 'done').order('created_at', { ascending: false }).then(({ data }) => setMine((data || []) as Row[]));
   useEffect(() => { load(); }, []);
   const pick = (id: string) => { setSp({ k: id }, { replace: true }); setErr(''); };
@@ -54,7 +75,8 @@ export function OrnamentList() {
     setBusy(false);
     if (error) { setErr(errMsg(error)); return; }
     setText(''); setPop({ key: Date.now(), d: p }); load();
-    setTimeout(() => setPop(null), 2200);
+    setTimeout(() => setPop(null), 3200);
+    box.current?.focus();
   };
   const remove = async (r: Row) => {
     if (!confirm('이 오너먼트를 지울까요?')) return;
@@ -63,24 +85,41 @@ export function OrnamentList() {
     if (error) setErr(errMsg(error)); else load();
   };
   const count = (id: string) => (mine || []).filter((r) => r.kind === id).length;
+  const total = mine?.length || 0;
+  const goal = nextGoal(total);
+  const emptyKind = KINDS.find((x) => x.core && x.id !== k.id && !count(x.id));
 
   return (
-    <Page title="소원 오너먼트" sub={`포스트잇처럼 한 줄씩 적어 트리에 달아요. 몇 개든 괜찮아요. ${openDay()}에 12기 모두가 함께 열어 봐요.`} eyebrow="MY ORNAMENTS">
-      {!revealed && (
+    <Page title="소원 오너먼트" sub={`한 줄이면 충분해요. 생각나는 만큼 여러 개 달수록 12기 트리가 풍성해져요. ${openDay()}에 모두 함께 열어 봐요.`} eyebrow="MY ORNAMENTS">
+      {!revealed && (<>
+        <div className="orn-progress" aria-live="polite">
+          <div className="row between wrap gap">
+            <b>내 오너먼트 {total}개 <span className="muted small">· 다음 목표 {goal}개</span></b>
+            <span className="small muted">지금 12기 트리에 {Math.max(decor.length, total)}개가 달려 있어요</span>
+          </div>
+          <div className="orn-bar"><i style={{ width: `${Math.min(100, (total / goal) * 100)}%` }} /></div>
+          <span className="small">{cheer(total)}</span>
+        </div>
         <form className="paper card-pad stack postit" onSubmit={hang}>
           <div className="chips q-chips" role="radiogroup" aria-label="질문 고르기">
             {KINDS.filter((x) => x.core || moreQ).map((x) => (
               <button key={x.id} type="button" role="radio" aria-checked={x.id === k.id} className={`chip ${x.id === k.id ? 'on' : ''}`} onClick={() => pick(x.id)}>
-                {x.title}{count(x.id) ? ` · ${count(x.id)}` : ''}
+                {x.title}{count(x.id) ? ` · ${count(x.id)}` : x.core ? <span className="q-empty" aria-label="아직 비어 있어요" /> : null}
               </button>
             ))}
             {!moreQ && <button type="button" className="chip ghost-chip" onClick={() => setMoreQ(true)}>＋ 가벼운 질문</button>}
           </div>
           <label className="field">
             <span className="label q-text">{k.q}</span>
-            <textarea rows={3} maxLength={300} value={text} onChange={(e) => setText(e.target.value)} placeholder={`예: ${k.ex}`}
+            <textarea ref={box} rows={3} maxLength={300} value={text} onChange={(e) => setText(e.target.value)} placeholder={`예: ${k.ex}`}
               onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) hang(); }} />
           </label>
+          {!text && STARTERS[k.id] && (
+            <div className="chips starters">
+              <span className="small muted">막막하면 눌러서 시작해요</span>
+              {STARTERS[k.id].map((t) => <button key={t} type="button" className="chip ghost-chip" onClick={() => { setText(t + ' '); box.current?.focus(); }}>{t}…</button>)}
+            </div>
+          )}
           <div className="row gap wrap between">
             <Toggle checked={showName} onChange={setShowName} label="내 이름 보이기" hint={showName ? '내 이름과 함께 올라가요.' : '이름은 가려져서 올라가요.'} />
             <button className="btn primary" disabled={busy}>{busy ? '다는 중…' : '트리에 달기 ✨'}</button>
@@ -89,13 +128,17 @@ export function OrnamentList() {
           {pop && (
             <div className="pop-done" key={pop.key} role="status">
               <span className="pop-orn"><Ornament d={pop.d} size={56} /></span>
-              <span>트리에 달았어요! 하나 더 써 볼까요?</span>
+              <span className="stack tight">
+                <b>{total}번째 오너먼트를 달았어요!</b>
+                <span className="small">{total < goal ? `${goal - total}개만 더 달면 ${goal}개예요. ` : ''}떠오르는 게 있으면 바로 하나 더 적어 봐요.</span>
+                {emptyKind && count(k.id) >= 2 && <button type="button" className="link small" onClick={() => pick(emptyKind.id)}>‘{emptyKind.title}’에도 달아 볼까요? →</button>}
+              </span>
             </div>
           )}
         </form>
-      )}
+      </>)}
       <h2 className="h2">내가 단 오너먼트 {mine ? `${mine.length}개` : ''}</h2>
-      {!mine ? <Loading /> : mine.length === 0 ? <p className="muted">아직 없어요. 위에 첫 소원을 적어 보세요.</p> : (
+      {!mine ? <Loading /> : mine.length === 0 ? <p className="muted">아직 없어요. 위에 첫 소원을 적어 보세요. 거창하지 않아도 괜찮아요.</p> : (
         <div className="my-orns">
           {mine.map((r) => (
             <div key={r.id} className="my-orn">

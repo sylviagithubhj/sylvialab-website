@@ -26,6 +26,7 @@ export default function Album() {
   const [mine, setMine] = useState<Mine[]>([]);
   const [requests, setRequests] = useState<any[]>([]);
   const [editing, setEditing] = useState<Partial<Mine> | null>(null);
+  const [editKey, setEditKey] = useState(0);
   const [view, setView] = useState<Wall | null>(null);
   const [opened, setOpened] = useState<Set<string>>(new Set());
   const toggle = (id: string) => setOpened((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
@@ -53,8 +54,8 @@ export default function Album() {
     <Page title="The Moments We Shared" sub="우리가 함께한 순간들, 잊지 않도록." eyebrow="OUR CHRISTMAS ALBUM">
       {!revealed && (
         <div className="row gap wrap">
-          <button className="btn primary" onClick={() => setEditing({ category: 'free', title: '', story: '', taken_on: null, anonymous: false })}>사진 올리기</button>
-          <span className="muted small">제목과 사진만 올리면 벽에 걸려요. 폴라로이드를 누르면 뒤집히면서 사진이 보여요.</span>
+          <button className="btn primary" onClick={() => setEditing({ category: 'free', title: '', story: '', taken_on: null, anonymous: false })}>＋ 추억 한 장 걸기</button>
+          <span className="muted small">제목 한 줄과 사진이면 끝이에요. 몇 장이든 걸 수 있어요. {wall?.length ? `지금 벽에 ${wall.length}장이 걸려 있어요.` : ''}</span>
         </div>
       )}
       {pending.length > 0 && (
@@ -71,7 +72,7 @@ export default function Album() {
       )}
       {mine.length > 0 && !revealed && (
         <div className="mine-row">
-          <span className="label light">내가 올린 추억</span>
+          <span className="label light">내가 건 추억 {mine.length}장</span>
           {mine.map((m) => <button key={m.id} className="chip" onClick={() => setEditing(m)}>{m.title}</button>)}
         </div>
       )}
@@ -117,7 +118,8 @@ export default function Album() {
         )}
       </Modal>
       <Modal open={!!editing} onClose={() => { setEditing(null); load(); }} label="추억 추가하기" wide>
-        {editing && <AlbumEditor init={editing} mates={mates} onDone={() => { setEditing(null); load(); }} />}
+        {editing && <AlbumEditor key={editKey} init={editing} mates={mates} onDone={() => { setEditing(null); load(); }}
+          onMore={() => { load(); setEditKey((n) => n + 1); setEditing({ category: 'free', title: '', story: '', taken_on: null, anonymous: false }); }} />}
       </Modal>
     </Page>
   );
@@ -134,7 +136,8 @@ function ReportLink({ id }: { id: string }) {
   );
 }
 
-function AlbumEditor({ init, mates, onDone }: { init: Partial<Mine>; mates: { id: string; name: string }[]; onDone: () => void }) {
+function AlbumEditor({ init, mates, onDone, onMore }: { init: Partial<Mine>; mates: { id: string; name: string }[]; onDone: () => void; onMore?: () => void }) {
+  const [hung, setHung] = useState(false);
   const [f, setF] = useState({ category: init.category || 'free', title: init.title || '', story: init.story || '', taken_on: init.taken_on || '', anonymous: !!init.anonymous });
   const [id, setId] = useState<string | null>(init.id || null);
   const idRef = useRef<string | null>(init.id || null);
@@ -190,9 +193,19 @@ function AlbumEditor({ init, mates, onDone }: { init: Partial<Mine>; mates: { id
     setBusy(true); setErr('');
     if (!idRef.current && !f.title.trim()) { setErr('사진을 올리거나 제목을 적어 주세요.'); setBusy(false); return; }
     const pid = await persist();
-    if (pid) onDone();
+    if (pid) { if (!init.id && onMore) setHung(true); else onDone(); }
     setBusy(false);
   };
+  if (hung) return (
+    <div className="stack center-text">
+      <h3 className="serif">벽에 걸었어요 📸</h3>
+      <p>휴대폰 앨범에 12기 사진이 더 있다면 한 장 더 걸어 볼까요? 많을수록 벽이 꽉 차요.</p>
+      <div className="row gap center">
+        <button className="btn primary" onClick={onMore}>＋ 한 장 더 걸기</button>
+        <button className="btn ghost" onClick={onDone}>다 걸었어요</button>
+      </div>
+    </div>
+  );
   return (
     <div className="stack">
       <h3 className="serif">{init.id ? '추억 고치기' : '우리의 추억 걸기'}</h3>
