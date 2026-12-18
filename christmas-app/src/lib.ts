@@ -19,7 +19,7 @@ export type Kind = 'wish' | 'praise' | 'moment' | 'leave' | 'together' | 'meme' 
 
 export const KINDS: { id: Kind; title: string; q: string; ex: string; color: string; shape: string; core: boolean; photoHint: string }[] = [
   { id: 'wish', title: '2027년 나의 소원', q: '내년 크리스마스에는 어떤 모습의 나이고 싶나요?', ex: '첫 월급 받기, 좋은 동료 만나기, 원하는 회사에 취업하기, 행복하게 일하기.', color: 'red', shape: 'round', core: true, photoHint: '가고 싶은 회사, 드림 오피스, 미래의 모습' },
-  { id: 'praise', title: '올해의 나에게 칭찬', q: '아무도 몰라도 나만큼은 알아주고 싶은 올해의 노력은 무엇인가요?', ex: '포기하지 않았다. 발표를 피하지 않게 됐다. 내 의견을 말할 수 있게 됐다.', color: 'gold', shape: 'round', core: true, photoHint: '첫 디자인 결과물, 성장한 작업물' },
+  { id: 'praise', title: '올해의 나에게 칭찬', q: '아무도 몰라도 나만큼은 알아주고 싶은 올해의 노력은 무엇인가요?', ex: '포기하지 않았다. 발표를 피하지 않게 됐다. 내 의견을 말할 수 있게 됐다.', color: 'gold', shape: 'star', core: true, photoHint: '첫 디자인 결과물, 성장한 작업물' },
   { id: 'moment', title: '함께해서 좋았던 순간', q: '12기에서 가장 기억에 남는 순간은 언제인가요?', ex: '첫 프로젝트 발표, 팀원들과 밤늦게 웃었던 순간, 처음으로 디자인이 완성됐던 날.', color: 'pink', shape: 'heart', core: true, photoHint: 'ZEP 단체사진, 팀 프로젝트, 웃긴 순간' },
   { id: 'leave', title: '올해에 두고 갈 것', q: '2027년에는 내려놓고 싶은 생각이나 습관은 무엇인가요?', ex: '남과 비교하기, 완벽주의, 시작하기도 전에 걱정하기.', color: 'blue', shape: 'snowflake', core: true, photoHint: '재미있는 짤, 밈, 직접 그린 그림' },
   { id: 'together', title: '우리 모두의 소원', q: '함께 공부한 12기 동료들에게 어떤 미래가 펼쳐졌으면 좋겠나요?', ex: '우리 모두 각자의 속도로 원하는 곳에 도착하기.', color: 'gold', shape: 'star', core: true, photoHint: '단체사진, 응원 이미지' },

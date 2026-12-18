@@ -9,6 +9,20 @@ import { useLiveTree } from './Village';
 
 type Row = { id: string; kind: Kind; content: string; shape: string; color: string; finish: string; pattern: string; emoji: string; anonymous: boolean; show_name_before: boolean; visibility: 'public' | 'private'; status: 'draft' | 'done'; pos_x: number | null; pos_y: number | null; hidden?: boolean };
 
+// 미리 꾸며 둔 오너먼트 8가지 (모양·색·표면·패턴을 한 번에)
+const PRESETS = [
+  { name: '빨간 유리 볼', shape: 'round', color: 'red', finish: 'glass', pattern: 'simple' },
+  { name: '반짝이는 금별', shape: 'star', color: 'gold', finish: 'glitter', pattern: 'simple' },
+  { name: '핑크 하트', shape: 'heart', color: 'pink', finish: 'velvet', pattern: 'dot' },
+  { name: '파란 눈송이', shape: 'snowflake', color: 'blue', finish: 'glitter', pattern: 'snow' },
+  { name: '은색 종', shape: 'bell', color: 'silver', finish: 'glass', pattern: 'simple' },
+  { name: '선물 상자', shape: 'gift', color: 'red', finish: 'matte', pattern: 'check' },
+  { name: '골드 리본', shape: 'ribbon', color: 'gold', finish: 'glass', pattern: 'stripe' },
+  { name: '진저브레드', shape: 'gingerbread', color: 'ivory', finish: 'matte', pattern: 'dot' },
+];
+
+const presetFor = (shape: string) => { const p = PRESETS.find((x) => x.shape === shape) || PRESETS[0]; return { shape: p.shape, color: p.color, finish: p.finish, pattern: p.pattern }; };
+
 export function OrnamentList() {
   const [mine, setMine] = useState<Row[] | null>(null);
   useEffect(() => { supabase.from('ornaments').select('*').then(({ data }) => setMine((data || []) as Row[])); }, []);
@@ -31,9 +45,10 @@ export function OrnamentList() {
       {!mine ? <Loading /> : (
         <>
           <div className="kind-grid">{KINDS.filter((k) => k.core).map(card)}</div>
-          <h2 className="h2">가볍게 하나 더</h2>
-          <p className="muted">너무 진지하지 않아도 괜찮아요. 떠오르는 것만 골라서 남겨 주세요.</p>
-          <div className="kind-grid">{KINDS.filter((k) => !k.core).map(card)}</div>
+          <details className="more dark">
+            <summary>가볍게 하나 더 <span className="muted">(선택 · 밈, 명대사, 플레이리스트…)</span></summary>
+            <div className="kind-grid">{KINDS.filter((k) => !k.core).map(card)}</div>
+          </details>
         </>
       )}
     </Page>
@@ -47,7 +62,7 @@ export function OrnamentEditor() {
   const { revealed } = useEvent();
   const { rows: decor } = useLiveTree();
   const [row, setRow] = useState<Row | null>(null);
-  const [form, setForm] = useState<Omit<Row, 'id' | 'kind' | 'status'>>({ content: '', shape: k.shape, color: k.color, finish: 'glass', pattern: 'simple', emoji: '', anonymous: false, show_name_before: false, visibility: 'public', pos_x: null, pos_y: null });
+  const [form, setForm] = useState<Omit<Row, 'id' | 'kind' | 'status'>>({ content: '', ...presetFor(k.shape), emoji: '', anonymous: false, show_name_before: false, visibility: 'public', pos_x: null, pos_y: null });
   const [loaded, setLoaded] = useState(false);
   const [save, setSave] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [err, setErr] = useState('');
@@ -130,40 +145,53 @@ export function OrnamentEditor() {
         <div className="editor-grid">
           <div className="paper card-pad stack">
             <label className="field">
-              <span className="label">나의 마음 <span className="muted">({form.content.length}/300)</span></span>
-              <textarea rows={5} maxLength={300} value={form.content} onChange={(e) => set({ content: e.target.value })} placeholder={`예시: ${k.ex}`} />
+              <span className="label">1. 나의 마음 <span className="muted">({form.content.length}/300)</span></span>
+              <textarea rows={4} maxLength={300} value={form.content} onChange={(e) => set({ content: e.target.value })} placeholder={`예시: ${k.ex}`} />
             </label>
-            <Choice label="모양" value={form.shape} options={SHAPES as any} onChange={(v) => set({ shape: v })} />
-            <Choice label="색상" value={form.color} options={Object.entries(COLORS).map(([v, c]) => [v, c.label]) as any} onChange={(v) => set({ color: v })}
-              render={(v, l) => <><span className="swatch" style={{ background: COLORS[v].base }} />{l}</>} />
-            <Choice label="표면" value={form.finish} options={FINISHES as any} onChange={(v) => set({ finish: v })} />
-            <Choice label="장식 패턴" value={form.pattern} options={PATTERNS as any} onChange={(v) => set({ pattern: v })} />
-            <Choice label="작은 이모지" value={form.emoji} options={EMOJIS.map((e) => [e, e || '없음']) as any} onChange={(v) => set({ emoji: v })} />
-            <Toggle checked={form.anonymous} onChange={(v) => set({ anonymous: v, show_name_before: v ? false : form.show_name_before })} label="익명으로 남기기" hint="공개일에 “12기의 어느 동료로부터”로 보여요." />
-            {!form.anonymous && <Toggle checked={form.show_name_before} onChange={(v) => set({ show_name_before: v })} label="공개 전에도 트리에 내 이름 보이기" hint="내용은 여전히 봉인돼요." />}
-            <Choice label={`${openDay()}에`} value={form.visibility} options={[['public', '모두에게 공개'], ['private', '나만 보기']]} onChange={(v) => set({ visibility: v as any })} />
-            {form.visibility === 'private' && <p className="hint">나만 보기 오너먼트는 공동 트리에 달리지 않아요.</p>}
-            <PhotoManager parentType="ornament" parentId={row?.id || null} ensureParent={ensureRow} hint={k.photoHint} />
-          </div>
-          <div className="stack">
-            <div className="preview-box">
-              <div className="label light">미리보기</div>
-              <div className="preview-orn"><Ornament d={form} size={150} /></div>
-            </div>
-            {form.visibility === 'public' && (
-              <div className="preview-box">
-                <div className="label light">트리 위치 <span className="muted">— 트리를 누르거나 끌어서 옮겨요</span></div>
-                <Tree items={[...others, preview]} ornamentSize={30} placing={{ onPlace: (x, y) => set({ pos_x: x, pos_y: y }) }} />
-                <button className="btn ghost sm" onClick={() => set({ pos_x: null, pos_y: null })}>자동으로 배치하기</button>
+            <div className="field">
+              <span className="label">2. 오너먼트 고르기</span>
+              <div className="preset-grid" role="radiogroup" aria-label="오너먼트 고르기">
+                {PRESETS.map((p) => {
+                  const on = p.shape === form.shape && p.color === form.color && p.finish === form.finish && p.pattern === form.pattern;
+                  return (
+                    <button key={p.name} type="button" role="radio" aria-checked={on} className={`preset ${on ? 'on' : ''}`} onClick={() => set({ shape: p.shape, color: p.color, finish: p.finish, pattern: p.pattern })}>
+                      <Ornament d={p} size={58} title={p.name} />
+                      <span>{p.name}</span>
+                    </button>
+                  );
+                })}
               </div>
-            )}
+            </div>
+            <Toggle checked={form.anonymous} onChange={(v) => set({ anonymous: v, show_name_before: v ? false : form.show_name_before })} label="익명으로 남기기" hint="공개일에 “12기의 어느 동료로부터”로 보여요." />
             <div className="row gap wrap">
               <button className="btn primary" onClick={hang}>{row?.status === 'done' ? '변경 내용 저장하기' : form.visibility === 'public' ? '트리에 달기' : '저장하기'}</button>
               {row && <button className="btn ghost" onClick={remove}>지우기</button>}
               <SaveState state={save} />
             </div>
             {err && <div className="alert" role="alert">{err}</div>}
+            <details className="more">
+              <summary>더 하고 싶다면 <span className="muted">(선택 · 사진, 이모지, 트리 위치)</span></summary>
+              <div className="stack">
+                <PhotoManager parentType="ornament" parentId={row?.id || null} ensureParent={ensureRow} hint={k.photoHint} />
+                <Choice label="작은 이모지" value={form.emoji} options={EMOJIS.map((e) => [e, e || '없음']) as any} onChange={(v) => set({ emoji: v })} />
+                {form.visibility === 'public' && (
+                  <div className="field">
+                    <span className="label">트리 위치 <span className="muted">— 트리를 누르거나 끌어서 옮겨요</span></span>
+                    <div className="mini-tree"><Tree items={[...others, preview]} ornamentSize={26} placing={{ onPlace: (x, y) => set({ pos_x: x, pos_y: y }) }} /></div>
+                    <button className="btn ghost sm" onClick={() => set({ pos_x: null, pos_y: null })}>자동으로 배치하기</button>
+                  </div>
+                )}
+                {!form.anonymous && <Toggle checked={form.show_name_before} onChange={(v) => set({ show_name_before: v })} label="공개 전에도 트리에 내 이름 보이기" hint="내용은 여전히 봉인돼요." />}
+                <Toggle checked={form.visibility === 'private'} onChange={(v) => set({ visibility: v ? 'private' : 'public' })} label="나만 보기" hint="공동 트리에 달지 않고, 공개일에 나만 열어 봐요." />
+              </div>
+            </details>
             <p className="muted small">공개일 전까지는 언제든 고치거나 지울 수 있어요.</p>
+          </div>
+          <div className="stack sticky">
+            <div className="preview-box">
+              <div className="label light">미리보기</div>
+              <div className="preview-orn"><Ornament d={form} size={150} /></div>
+            </div>
           </div>
         </div>
       )}
