@@ -153,6 +153,9 @@ export function LetterEditor() {
               <span className="label">편지 내용 <span className="muted">({f.content.length}/1500)</span></span>
               <textarea rows={9} maxLength={1500} value={f.content} onChange={(e) => set({ content: e.target.value })} placeholder="사실 너에게 꼭 해주고 싶었던 말이 있어. 함께 프로젝트를 하면서…" />
             </label>
+            <details className="more">
+              <summary>편지지·봉투 꾸미기 <span className="muted">(선택 · 색, 우표, 왁스, 스티커, 사진)</span></summary>
+              <div className="stack">
             <Choice label="편지지 색상" value={f.paper} options={Object.entries(PAPERS).map(([k, v]) => [k, v.label]) as any} onChange={(v) => set({ paper: v })}
               render={(v, l) => <><span className="swatch" style={{ background: PAPERS[v].bg }} />{l}</>} />
             <Choice label="편지지 테마" value={f.theme} options={Object.entries(THEMES) as any} onChange={(v) => set({ theme: v })} />
@@ -172,6 +175,8 @@ export function LetterEditor() {
               </div>
             </div>
             <PhotoManager parentType="letter" parentId={row?.id || null} ensureParent={ensureRow} hint="함께 찍은 사진, 직접 만든 카드" />
+              </div>
+            </details>
             <Toggle checked={f.anonymous} onChange={(v) => set({ anonymous: v })} label="익명으로 보내기" hint="받는 사람에게 “12기의 어느 동료로부터”로 보여요." />
           </div>
           <div className="stack sticky">
