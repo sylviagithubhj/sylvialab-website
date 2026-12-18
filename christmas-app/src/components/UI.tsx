@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { prefersReducedMotion, splitLeft, pad, useEvent } from '../lib';
+import { prefersReducedMotion, splitLeft, pad, useEvent, openDay } from '../lib';
 import { useMe } from '../auth';
 
 export function Snow({ count = 70 }: { count?: number }) {
@@ -87,7 +87,7 @@ export function Countdown({ compact }: { compact?: boolean }) {
   const t = splitLeft(left);
   const cells = [[t.d, 'DAYS'], [t.h, 'HOURS'], [t.m, 'MIN'], [t.s, 'SEC']] as const;
   return (
-    <div className={`countdown ${compact ? 'compact' : ''}`} aria-live="off" aria-label={`크리스마스까지 ${t.d}일 ${t.h}시간 ${t.m}분`}>
+    <div className={`countdown ${compact ? 'compact' : ''}`} aria-live="off" aria-label={`공개일까지 ${t.d}일 ${t.h}시간 ${t.m}분`}>
       {cells.map(([v, l]) => (
         <div key={l} className="cd-cell"><div className="cd-num serif">{loaded ? pad(v) : '--'}</div><div className="cd-lab">{l}</div></div>
       ))}
@@ -129,6 +129,7 @@ export function Loading({ text = '불러오는 중이에요…' }: { text?: stri
   return <div className="loading">{text}</div>;
 }
 
-export function Sealed({ text = '누군가의 소중한 마음이 담겨 있어요. 12월 25일에 만나요!' }: { text?: string }) {
+export function Sealed({ text }: { text?: string }) {
+  text = text || `누군가의 소중한 마음이 담겨 있어요. ${openDay()}에 만나요!`;
   return <div className="sealed-note"><span aria-hidden="true">🔒</span> {text}</div>;
 }

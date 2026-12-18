@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { supabase, KINDS, kindOf, SHAPES, COLORS, FINISHES, PATTERNS, EMOJIS, useEvent, errMsg, Kind } from '../lib';
+import { openDay, supabase, KINDS, kindOf, SHAPES, COLORS, FINISHES, PATTERNS, EMOJIS, useEvent, errMsg, Kind } from '../lib';
 import Ornament from '../components/Ornament';
 import Tree from '../components/Tree';
 import { Page, Choice, Toggle, SaveState, Loading } from '../components/UI';
@@ -27,7 +27,7 @@ export function OrnamentList() {
     );
   };
   return (
-    <Page title="나만의 크리스마스 오너먼트" sub="모든 오너먼트는 크리스마스까지 내용이 봉인돼요. 지금은 장식만 트리에 반짝여요." eyebrow="MY ORNAMENTS">
+    <Page title="나만의 크리스마스 오너먼트" sub={`모든 오너먼트는 ${openDay()}까지 내용이 봉인돼요. 지금은 장식만 트리에 반짝여요.`} eyebrow="MY ORNAMENTS">
       {!mine ? <Loading /> : (
         <>
           <div className="kind-grid">{KINDS.filter((k) => k.core).map(card)}</div>
@@ -122,7 +122,7 @@ export function OrnamentEditor() {
     <Page title={k.title} sub={k.q} eyebrow={k.core ? 'ORNAMENT' : 'JUST FOR FUN'}>
       {locked ? (
         <div className="paper card-pad">
-          <p className="muted small">크리스마스가 되어 타임캡슐이 닫혔어요. 이제는 수정할 수 없어요.</p>
+          <p className="muted small">공개일이 되어 타임캡슐이 닫혔어요. 이제는 수정할 수 없어요.</p>
           <p className="letter-body">{form.content || '작성한 내용이 없어요.'}</p>
           {row && <PhotoGallery parentType="ornament" parentId={row.id} />}
         </div>
@@ -139,9 +139,9 @@ export function OrnamentEditor() {
             <Choice label="표면" value={form.finish} options={FINISHES as any} onChange={(v) => set({ finish: v })} />
             <Choice label="장식 패턴" value={form.pattern} options={PATTERNS as any} onChange={(v) => set({ pattern: v })} />
             <Choice label="작은 이모지" value={form.emoji} options={EMOJIS.map((e) => [e, e || '없음']) as any} onChange={(v) => set({ emoji: v })} />
-            <Toggle checked={form.anonymous} onChange={(v) => set({ anonymous: v, show_name_before: v ? false : form.show_name_before })} label="익명으로 남기기" hint="크리스마스에 “12기의 어느 동료로부터”로 보여요." />
+            <Toggle checked={form.anonymous} onChange={(v) => set({ anonymous: v, show_name_before: v ? false : form.show_name_before })} label="익명으로 남기기" hint="공개일에 “12기의 어느 동료로부터”로 보여요." />
             {!form.anonymous && <Toggle checked={form.show_name_before} onChange={(v) => set({ show_name_before: v })} label="공개 전에도 트리에 내 이름 보이기" hint="내용은 여전히 봉인돼요." />}
-            <Choice label="크리스마스에" value={form.visibility} options={[['public', '모두에게 공개'], ['private', '나만 보기']]} onChange={(v) => set({ visibility: v as any })} />
+            <Choice label={`${openDay()}에`} value={form.visibility} options={[['public', '모두에게 공개'], ['private', '나만 보기']]} onChange={(v) => set({ visibility: v as any })} />
             {form.visibility === 'private' && <p className="hint">나만 보기 오너먼트는 공동 트리에 달리지 않아요.</p>}
             <PhotoManager parentType="ornament" parentId={row?.id || null} ensureParent={ensureRow} hint={k.photoHint} />
           </div>
@@ -163,7 +163,7 @@ export function OrnamentEditor() {
               <SaveState state={save} />
             </div>
             {err && <div className="alert" role="alert">{err}</div>}
-            <p className="muted small">크리스마스 전까지는 언제든 고치거나 지울 수 있어요.</p>
+            <p className="muted small">공개일 전까지는 언제든 고치거나 지울 수 있어요.</p>
           </div>
         </div>
       )}

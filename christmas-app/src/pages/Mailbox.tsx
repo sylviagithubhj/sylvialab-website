@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { supabase, rpc, useEvent, errMsg, saveNodeAsImage, letterTypeLabel } from '../lib';
+import { supabase, rpc, useEvent, errMsg, saveNodeAsImage, letterTypeLabel, openDay } from '../lib';
 import { useMe } from '../auth';
 import { Page, Loading, Modal, Sealed } from '../components/UI';
 import { Envelope, LetterSheet } from '../components/Letter';
@@ -34,7 +34,7 @@ export default function Mailbox() {
 
   if (!revealed) return (
     <Page title="나의 우편함" eyebrow="MAILBOX">
-      <div className="paper card-pad center"><Sealed text="우편함은 크리스마스 아침까지 봉인되어 있어요. 몇 통이 왔는지도 그날 알게 돼요." /></div>
+      <div className="paper card-pad center"><Sealed text={`우편함은 ${openDay()} 아침까지 봉인되어 있어요. 몇 통이 왔는지도 그날 알게 돼요.`} /></div>
     </Page>
   );
   const list = (items || []).filter((i) => (filter === 'santa' ? i.item_kind === 'santa' : true));

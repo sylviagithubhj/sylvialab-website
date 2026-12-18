@@ -30,6 +30,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => data.subscription.unsubscribe();
   }, []);
 
-  const signOut = async () => { await supabase.auth.signOut(); setMe(null); };
+  const signOut = async () => {
+    try { await supabase.auth.signOut({ scope: 'local' }); } catch {}
+    setMe(null);
+    location.hash = '#/';
+  };
   return <AuthCtx.Provider value={{ me, loading, error, signOut, refresh }}>{children}</AuthCtx.Provider>;
 }

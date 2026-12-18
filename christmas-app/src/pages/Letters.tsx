@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { supabase, rpc, LETTER_TYPES, PAPERS, THEMES, ENVELOPES, STAMPS, WAXES, STICKERS, letterTypeLabel, useEvent, errMsg } from '../lib';
+import { openDay, supabase, rpc, LETTER_TYPES, PAPERS, THEMES, ENVELOPES, STAMPS, WAXES, STICKERS, letterTypeLabel, useEvent, errMsg } from '../lib';
 import { useMe } from '../auth';
 import { Page, Choice, Toggle, SaveState, Loading, Modal } from '../components/UI';
 import { PhotoManager, deleteAttachmentsOf } from '../components/Photos';
@@ -22,7 +22,7 @@ export function LetterList() {
   useEffect(() => { supabase.from('letters').select('*').order('created_at', { ascending: false }).then(({ data }) => setRows((data || []) as LetterRow[])); }, []);
   const nameOf = (id: string) => mates.find((m) => m.id === id)?.name || '동료';
   return (
-    <Page title="Dear, You" sub="받는 사람만 크리스마스 아침에 열어볼 수 있는 편지예요. 한 사람에게만 보내지 않아도 돼요. 여러 동료에게 마음을 전해 보세요." eyebrow="LETTERS">
+    <Page title="Dear, You" sub={`받는 사람만 ${openDay()} 아침에 열어볼 수 있는 편지예요. 한 사람에게만 보내지 않아도 돼요. 여러 동료에게 마음을 전해 보세요.`} eyebrow="LETTERS">
       <div className="row gap wrap">
         {!revealed && <Link className="btn primary" to="/letters/new">새 편지 쓰기</Link>}
         <Link className="btn ghost" to="/santa">시크릿 산타 편지</Link>
@@ -180,12 +180,12 @@ export function LetterEditor() {
             <Envelope look={f} to={toName} />
             <div className="row gap wrap">
               <button className="btn ghost" onClick={() => setPreview(true)}>완성된 편지 미리보기</button>
-              <button className="btn primary" onClick={seal}>{row?.status === 'sealed' ? '수정 내용 봉인하기' : '크리스마스까지 봉인하기 🔒'}</button>
+              <button className="btn primary" onClick={seal}>{row?.status === 'sealed' ? '수정 내용 봉인하기' : `${openDay()}까지 봉인하기 🔒`}</button>
               {row && <button className="btn ghost" onClick={remove}>지우기</button>}
             </div>
             <SaveState state={save} />
             {err && <div className="alert" role="alert">{err}</div>}
-            <p className="muted small">봉인한 뒤에도 크리스마스 전까지는 고칠 수 있어요. 봉인하지 않은 편지는 전달되지 않아요.</p>
+            <p className="muted small">봉인한 뒤에도 공개일 전까지는 고칠 수 있어요. 봉인하지 않은 편지는 전달되지 않아요.</p>
           </div>
         </div>
       )}

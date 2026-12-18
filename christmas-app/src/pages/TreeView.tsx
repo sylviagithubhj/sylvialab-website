@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { supabase, rpc, KINDS, kindOf, useEvent, errMsg } from '../lib';
+import { supabase, rpc, KINDS, kindOf, useEvent, errMsg, openDay } from '../lib';
 import Tree from '../components/Tree';
 import Ornament from '../components/Ornament';
 import { Page, Loading, Modal, Sealed } from '../components/UI';
@@ -111,7 +111,7 @@ export default function TreeView() {
   const [err, setErr] = useState('');
   useEffect(() => { rpc<PubOrn[]>('public_ornaments').then((d) => setData(d || [])).catch((e) => setErr(errMsg(e))); }, [revealed]);
   return (
-    <Page title="우리의 소원 트리" sub={revealed ? '오너먼트를 눌러 동료들의 마음을 열어 보세요. 좋아요 순위는 없어요. 마음만 남겨 주세요.' : '크리스마스 아침에 자물쇠가 풀려요.'} eyebrow="OUR WISH TREE">
+    <Page title="우리의 소원 트리" sub={revealed ? '오너먼트를 눌러 동료들의 마음을 열어 보세요. 좋아요 순위는 없어요. 마음만 남겨 주세요.' : `${openDay()} 아침에 자물쇠가 풀려요.`} eyebrow="OUR WISH TREE">
       {err && <div className="alert">{err}</div>}
       {!data ? <Loading /> : revealed ? <TreeExplorer data={data} /> : <div className="paper card-pad center"><Sealed /></div>}
     </Page>

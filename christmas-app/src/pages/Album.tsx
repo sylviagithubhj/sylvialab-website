@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { supabase, rpc, ALBUM_CATS, useEvent, errMsg } from '../lib';
+import { supabase, rpc, ALBUM_CATS, useEvent, errMsg, openDay } from '../lib';
 import { Page, Loading, Modal, Toggle, Choice, Sealed } from '../components/UI';
 import { PhotoManager, PhotoGallery, deleteAttachmentsOf } from '../components/Photos';
 import { useMates } from './Letters';
@@ -58,7 +58,7 @@ export default function Album() {
       {!revealed && (
         <div className="row gap wrap">
           <button className="btn primary" onClick={() => setEditing({ category: 'first_meet', title: '', story: '', taken_on: null, anonymous: false })}>우리의 추억 추가하기</button>
-          <span className="muted small">사진 한 장과 짧은 이야기를 남겨 주세요. 크리스마스 전까지는 폴라로이드 뒷면만 보여요.</span>
+          <span className="muted small">사진 한 장과 짧은 이야기를 남겨 주세요. 공개일 전까지는 폴라로이드 뒷면만 보여요.</span>
         </div>
       )}
       {pending.length > 0 && (
@@ -90,7 +90,7 @@ export default function Album() {
                 onClick={() => (revealed ? setView(p) : undefined)} aria-label={revealed ? `${p.title} 추억 보기` : '봉인된 추억'}>
                 <span className="tape" aria-hidden="true" />
                 <span className="pol-inner">
-                  <span className="pol-back"><span className="serif">Dec 25</span>{p.is_mine && <span className="tiny">내가 남긴 추억</span>}</span>
+                  <span className="pol-back"><span className="serif">{openDay()}</span>{p.is_mine && <span className="tiny">내가 남긴 추억</span>}</span>
                   <span className="pol-front">
                     {revealed && (p.photo_count ? <Thumb id={p.id} /> : <div className="pol-ph" />)}
                     <span className="pol-cap hand">{p.title}</span>

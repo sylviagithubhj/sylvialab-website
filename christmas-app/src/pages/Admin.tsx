@@ -5,7 +5,7 @@ import { TreeExplorer, PubOrn, OrnamentCard } from './TreeView';
 import { LetterSheet, Envelope } from '../components/Letter';
 
 type Over = { roster_id: string; name: string; email: string; role: string; access_code: string; joined: boolean; wish_done: boolean; santa_done: boolean; has_assignment: boolean; note: string };
-const TABS = [['roster', '명단'], ['progress', '참여 현황'], ['santa', '시크릿 산타'], ['letter', '강사님 편지'], ['settings', '공개 설정'], ['reports', '신고'], ['preview', '미리보기·내보내기']] as const;
+const TABS = [['roster', '명단'], ['progress', '참여 현황'], ['santa', '시크릿 산타'], ['letter', '강사님 편지'], ['settings', '반 코드·공개 설정'], ['reports', '신고'], ['preview', '미리보기·내보내기']] as const;
 
 export default function Admin() {
   const [tab, setTab] = useState<string>('roster');
@@ -48,10 +48,9 @@ function parseCsv(text: string) {
 function Roster({ over, reload }: { over: Over[]; reload: () => void }) {
   const [name, setName] = useState(''); const [email, setEmail] = useState(''); const [role, setRole] = useState('student');
   const [msg, setMsg] = useState(''); const fileRef = useRef<HTMLInputElement>(null);
-  const [showCodes, setShowCodes] = useState(false);
   const add = async (e: React.FormEvent) => {
     e.preventDefault(); setMsg('');
-    const { error } = await supabase.from('roster').insert({ name: name.trim(), email: email.trim().toLowerCase() || null, role });
+    const { error } = await supabase.from('roster').insert({ name: name.trim(), role });
     if (error) setMsg(error.message.includes('duplicate') ? '이미 등록된 이메일이에요.' : errMsg(error)); else { setName(''); setEmail(''); reload(); }
   };
   const [paste, setPaste] = useState('');
@@ -63,6 +62,11 @@ function Roster({ over, reload }: { over: Over[]; reload: () => void }) {
     if (!fresh.length) return setMsg('이미 모두 등록된 이름이에요.');
     const { error } = await supabase.from('roster').insert(fresh);
     setMsg(error ? errMsg(error) : `${fresh.length}명을 등록했어요.${rows.length > fresh.length ? ` (이미 있는 이름 ${rows.length - fresh.length}명은 건너뛰었어요)` : ''}`); reload();
+  };
+  const unlink = async (o: Over) => {
+    if (!confirm(`${o.name}님의 계정 연결을 풀까요? 작성한 내용은 그대로 남고, 본인이 “처음 들어와요”로 다시 연결하면 이어서 쓸 수 있어요.`)) return;
+    try { await rpc('admin_unlink', { p_roster: o.roster_id }); setMsg(`${o.name}님의 연결을 풀었어요.`); } catch (e) { setMsg(errMsg(e)); }
+    reload();
   };
   const rename = async (id: string, n: string) => { if (n.trim()) await supabase.from('roster').update({ name: n.trim() }).eq('id', id); };
   const remove = async (o: Over) => {
@@ -76,7 +80,6 @@ function Roster({ over, reload }: { over: Over[]; reload: () => void }) {
       <h3>학생 명단 ({students.length}명)</h3>
       <form onSubmit={add} className="row gap wrap">
         <input required placeholder="이름" value={name} onChange={(e) => setName(e.target.value)} aria-label="이름" />
-        <input type="email" placeholder="이메일 (선택)" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="이메일 (선택)" />
         <select value={role} onChange={(e) => setRole(e.target.value)} aria-label="역할"><option value="student">학생</option><option value="admin">관리자</option></select>
         <button className="btn primary sm">추가</button>
         <button type="button" className="btn ghost sm" onClick={() => fileRef.current?.click()}>CSV 일괄 업로드</button>
@@ -85,23 +88,18 @@ function Roster({ over, reload }: { over: Over[]; reload: () => void }) {
       <label className="field"><span className="label">여러 명 한 번에 넣기</span>
         <textarea rows={5} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder={'한 줄에 이름 하나씩 붙여 넣어 주세요\n김민지\n이서준'} /></label>
       <div className="row gap"><button type="button" className="btn primary sm" disabled={!paste.trim()} onClick={async () => { await upload(paste); setPaste(''); }}>붙여 넣은 이름 모두 등록</button></div>
-      <p className="hint">이메일은 몰라도 괜찮아요. 학생은 이름과 입장 코드로 들어와요. 여러 명은 한 줄에 이름 하나씩 적은 .csv 또는 .txt 파일로 올리면 돼요. 띄어쓰기는 달라도 같은 이름으로 알아봐요.</p>
+      <p className="hint">학생은 자기 이름과 반 코드(공개 설정 탭)로 처음 들어오고, 그때 정한 이메일·비밀번호로 다시 들어와요. 여러 명은 한 줄에 이름 하나씩 적은 .csv 또는 .txt 파일로 올리면 돼요. 띄어쓰기는 달라도 같은 이름으로 알아봐요.</p>
       {msg && <p className="small">{msg}</p>}
-      <div className="row gap">
-        <button className="btn ghost sm" onClick={() => setShowCodes((v) => !v)}>{showCodes ? '입장 코드 숨기기' : '입장 코드 보기'}</button>
-        <button className="btn ghost sm" onClick={() => downloadBlob(new Blob(['\ufeff이름,입장코드\n' + over.filter((o) => o.role === 'student').map((o) => `${o.name},${o.access_code}`).join('\n')], { type: 'text/csv;charset=utf-8' }), '입장코드.csv')}>입장 코드 CSV 받기</button>
-      </div>
+
       <div className="table-wrap">
         <table className="tbl">
-          <thead><tr><th>이름</th><th>이메일(선택)</th><th>역할</th><th>입장 코드</th><th>접속</th><th></th></tr></thead>
+          <thead><tr><th>이름</th><th>역할</th><th>계정 연결</th><th></th></tr></thead>
           <tbody>
             {over.map((o) => (
               <tr key={o.roster_id}>
                 <td><input className="cell" defaultValue={o.name} onBlur={(e) => rename(o.roster_id, e.target.value)} aria-label={`${o.name} 이름 수정`} /></td>
-                <td className="small">{o.email || '—'}</td>
                 <td>{o.role === 'admin' ? '관리자' : '학생'}</td>
-                <td className="mono">{showCodes ? o.access_code : '••••••••'}</td>
-                <td>{o.joined ? '✓' : ''}</td>
+                <td>{o.joined ? <>연결됨 {o.role !== 'admin' && <button className="link small" onClick={() => unlink(o)}>연결 풀기</button>}</> : <span className="muted small">아직 안 들어옴</span>}</td>
                 <td><button className="link small" onClick={() => remove(o)}>삭제</button></td>
               </tr>
             ))}
@@ -184,7 +182,7 @@ function InstructorLetter({ over }: { over: Over[] }) {
   if (common === null) return <Loading />;
   return (
     <div className="stack">
-      <p>크리스마스 아침, 모든 학생의 우편함 맨 앞에 “강사님의 특별한 선물”로 도착해요. 학생별 한두 문장은 공통 편지 위에 먼저 보여요.</p>
+      <p>공개일 아침, 모든 학생의 우편함 맨 앞에 “강사님의 특별한 선물”로 도착해요. 학생별 한두 문장은 공통 편지 위에 먼저 보여요.</p>
       <label className="field"><span className="label">모두에게 보내는 편지</span>
         <textarea rows={8} maxLength={3000} value={common} onChange={(e) => setCommon(e.target.value)} placeholder="여러분이 만든 디자인도 기억에 남겠지만, 저는 여러분이 조금씩 달라지는 모습이 더 오래 기억에 남을 것 같아요…" /></label>
       <div className="row gap"><button className="btn primary sm" onClick={saveCommon}>저장</button>{msg && <span className="small">{msg}</span>}</div>
@@ -195,6 +193,26 @@ function InstructorLetter({ over }: { over: Over[] }) {
             <textarea rows={2} maxLength={600} defaultValue={o.note} onBlur={(e) => saveNote(o.roster_id, e.target.value)} placeholder="지난 6개월 동안 발견한 이 학생의 좋은 점" /></label>
         ))}
       </div>
+    </div>
+  );
+}
+
+function ClassCode() {
+  const [code, setCode] = useState('');
+  const [custom, setCustom] = useState('');
+  useEffect(() => { rpc<string>('admin_class_code').then(setCode).catch(() => {}); }, []);
+  const change = async (v: string) => { const c = await rpc<string>('admin_set_class_code', { p_code: v }); setCode(c); setCustom(''); };
+  return (
+    <div className="stack">
+      <h3>반 코드</h3>
+      <p>학생들이 처음 들어올 때 이름과 함께 넣는 코드예요. 단톡방에 한 번만 올려 주세요.</p>
+      <div className="classcode mono">{code || '…'}</div>
+      <div className="row gap wrap">
+        <input value={custom} onChange={(e) => setCustom(e.target.value.toUpperCase())} placeholder="직접 정하기 (4자 이상)" aria-label="반 코드 직접 정하기" style={{ maxWidth: 220 }} />
+        <button className="btn ghost sm" disabled={custom.trim().length < 4} onClick={() => change(custom)}>이 코드로 바꾸기</button>
+        <button className="btn ghost sm" onClick={() => change('')}>새 코드 만들기</button>
+      </div>
+      <p className="hint">코드를 바꿔도 이미 들어온 학생에게는 영향이 없어요.</p>
     </div>
   );
 }
@@ -210,10 +228,12 @@ function Settings() {
   };
   return (
     <div className="stack">
+      <ClassCode />
+      <h3>공개 시각</h3>
       <p>지금 상태: <b>{revealed ? '공개됨 (타임캡슐 잠김)' : '공개 전 (작성 기간)'}</b></p>
       <label className="field"><span className="label">공개 시각 (한국 시간)</span><input type="datetime-local" value={v} onChange={(e) => setV(e.target.value)} /></label>
       <div className="row gap"><button className="btn primary sm" onClick={save}>저장</button>{msg && <span className="small">{msg}</span>}</div>
-      <p className="hint">공개 여부는 학생 기기 시계가 아니라 데이터베이스 시간으로 판단해요. 공개 시각이 지나면 모든 작성·수정이 서버에서 막혀요. 테스트로 과거 시각을 넣었다면 꼭 12월 25일 오전 9시로 되돌려 주세요.</p>
+      <p className="hint">공개 여부는 학생 기기 시계가 아니라 데이터베이스 시간으로 판단해요. 공개 시각이 지나면 모든 작성·수정이 서버에서 막혀요. 테스트로 과거 시각을 넣었다면 꼭 원래 공개 시각(1월 31일 오전 9시)으로 되돌려 주세요.</p>
     </div>
   );
 }
@@ -274,7 +294,7 @@ function Preview() {
           <div className="row gap"><button className="btn primary sm" onClick={exportCsv}>CSV로 내보내기</button><button className="btn ghost sm" onClick={() => saveNodeAsImage(treeRef.current, '우리의-소원-트리.png')}>트리 이미지로 저장</button></div>
           <div ref={treeRef} className="dark-box">{real && <TreeExplorer data={real} sample />}</div>
         </>
-      ) : <p className="muted">크리스마스 공개 이후에 공개 설정된 오너먼트만 내보낼 수 있어요.</p>}
+      ) : <p className="muted">공개일 이후에 공개 설정된 오너먼트만 내보낼 수 있어요.</p>}
     </div>
   );
 }
