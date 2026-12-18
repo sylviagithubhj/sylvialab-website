@@ -41,7 +41,7 @@ export function OrnamentList() {
     );
   };
   return (
-    <Page title="나만의 크리스마스 오너먼트" sub={`모든 오너먼트는 ${openDay()}까지 내용이 봉인돼요. 지금은 장식만 트리에 반짝여요.`} eyebrow="MY ORNAMENTS">
+    <Page title="나만의 크리스마스 오너먼트" sub={`여기 쓴 마음은 ${openDay()}에 12기 모두가 함께 열어 봐요. 그전까지는 내용 없이 장식만 트리에 반짝여요. 나만 보고 싶으면 “나만 보기”를 켜면 돼요.`} eyebrow="MY ORNAMENTS">
       {!mine ? <Loading /> : (
         <>
           <div className="kind-grid">{KINDS.filter((k) => k.core).map(card)}</div>
