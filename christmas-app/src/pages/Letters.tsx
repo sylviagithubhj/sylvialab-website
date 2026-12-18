@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { openDay, supabase, rpc, LETTER_TYPES, PAPERS, THEMES, ENVELOPES, STAMPS, WAXES, STICKERS, letterTypeLabel, useEvent, errMsg } from '../lib';
 import { useMe } from '../auth';
 import { Page, Choice, Toggle, SaveState, Loading, Modal } from '../components/UI';
@@ -29,15 +29,22 @@ export function LetterList() {
     supabase.from('future_letters').select('status').maybeSingle().then(({ data }) => setFutureDone((data as any)?.status === 'sealed'));
   }, []);
   const nameOf = (id: string) => mates.find((m) => m.id === id)?.name || '동료';
+  const sealedTo = new Set((rows || []).filter((r) => r.status === 'sealed').map((r) => r.recipient_rid));
+  const others = mates.length;
   return (
     <Page title="Dear, You" sub="어떤 편지를 써 볼까요? 카드를 눌러 바로 시작해요." eyebrow="LETTERS">
       <div className="letter-cards">
         <Link to={revealed ? '/mailbox' : '/letters/new'} className="letter-card">
           <span className="lc-icon" aria-hidden="true">💌</span>
           <b>동료에게 편지</b>
-          <span className="lc-desc">고마웠던 동료, 응원하고 싶은 동료에게. 받는 사람만 {openDay()}에 열어요. 몇 통이든 괜찮아요.</span>
-          {rows && rows.length > 0 && <span className="lc-state">✓ {rows.filter((r) => r.status === 'sealed').length}통 봉인했어요</span>}
-          <span className="lc-cta">{revealed ? '우편함 보기' : '편지 쓰기 →'}</span>
+          <span className="lc-desc">두세 줄이어도 충분해요. 한 명씩 쓸수록 {openDay()}에 모두의 우편함이 따뜻해져요.</span>
+          {others > 0 && !revealed && (
+            <span className="lc-progress">
+              <span className="orn-bar"><i style={{ width: `${Math.min(100, (sealedTo.size / others) * 100)}%` }} /></span>
+              <span className="small">{sealedTo.size ? `${others}명 중 ${sealedTo.size}명에게 썼어요` : `${others}명이 기다리고 있어요`}</span>
+            </span>
+          )}
+          <span className="lc-cta">{revealed ? '우편함 보기' : sealedTo.size ? '한 통 더 쓰기 →' : '편지 쓰기 →'}</span>
         </Link>
         <Link to="/santa" className="letter-card">
           <span className="lc-icon" aria-hidden="true">🎅</span>
@@ -71,14 +78,23 @@ export function LetterList() {
 
 const EMPTY = { recipient_rid: '', letter_type: 'thanks', content: '', paper: 'ivory', theme: 'classic', envelope: 'burgundy', stamp: 'tree', wax: 'gold', stickers: [] as string[], anonymous: false };
 
+// 같은 주소에서 다음 친구에게 바로 이어 쓸 수 있게 ?to= 가 바뀌면 새로 열어요
 export function LetterEditor() {
+  const loc = useLocation();
+  return <LetterEditorInner key={loc.search} />;
+}
+
+function LetterEditorInner() {
   const { id } = useParams();
+  const [sp] = useSearchParams();
+  const [mineTo, setMineTo] = useState<Set<string>>(new Set());
+  const [next, setNext] = useState(false);
   const nav = useNavigate();
   const { me } = useMe();
   const mates = useMates();
   const { revealed } = useEvent();
   const [row, setRow] = useState<LetterRow | null>(null);
-  const [f, setF] = useState({ ...EMPTY });
+  const [f, setF] = useState({ ...EMPTY, recipient_rid: id === 'new' ? sp.get('to') || '' : '' });
   const [q, setQ] = useState('');
   const [loaded, setLoaded] = useState(id === 'new');
   const [save, setSave] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
@@ -91,6 +107,9 @@ export function LetterEditor() {
   const recipient = useRef('');
   recipient.current = f.recipient_rid;
 
+  useEffect(() => {
+    supabase.from('letters').select('recipient_rid').then(({ data }) => setMineTo(new Set((data || []).map((d: any) => d.recipient_rid))));
+  }, []);
   useEffect(() => {
     if (id === 'new') return;
     supabase.from('letters').select('*').eq('id', id).maybeSingle().then(({ data }) => {
@@ -144,7 +163,11 @@ export function LetterEditor() {
   };
 
   const toName = mates.find((m) => m.id === f.recipient_rid)?.name;
-  const filtered = useMemo(() => mates.filter((m) => m.name.includes(q.trim())), [mates, q]);
+  const filtered = useMemo(() => mates.filter((m) => m.name.includes(q.trim())).sort((a, b) => Number(mineTo.has(a.id)) - Number(mineTo.has(b.id))), [mates, q, mineTo]);
+  const suggest = useMemo(() => {
+    const left = mates.filter((m) => !mineTo.has(m.id) && m.id !== f.recipient_rid);
+    return left.sort(() => Math.random() - 0.5).slice(0, 3);
+  }, [mates, mineTo, next, f.recipient_rid]);
   const guide = LETTER_TYPES.find((t) => t[0] === f.letter_type)?.[2];
   const locked = revealed;
 
@@ -165,9 +188,10 @@ export function LetterEditor() {
                 <div className="row gap"><div className="fixed">{toName}</div><button className="link" onClick={() => set({ recipient_rid: '' })}>바꾸기</button></div>
               ) : (
                 <>
+                  <span className="small muted">✓ 표시는 이미 편지를 쓴 동료예요. 아직 안 쓴 동료가 앞에 있어요.</span>
                   <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="동료 이름 검색" aria-label="동료 이름 검색" />
                   <div className="mate-list">
-                    {filtered.map((m) => <button key={m.id} type="button" className="chip" onClick={() => set({ recipient_rid: m.id })}>{m.role === 'admin' ? `${m.name} 강사님` : m.name}</button>)}
+                    {filtered.map((m) => <button key={m.id} type="button" className={`chip ${mineTo.has(m.id) ? 'done-chip' : ''}`} onClick={() => set({ recipient_rid: m.id })}>{m.role === 'admin' ? `${m.name} 강사님` : m.name}{mineTo.has(m.id) ? ' ✓' : ''}</button>)}
                     {!filtered.length && <span className="muted small">찾는 이름이 없어요.</span>}
                   </div>
                 </>
@@ -177,7 +201,7 @@ export function LetterEditor() {
             {guide && <p className="hint">✍️ {guide}</p>}
             <label className="field">
               <span className="label">편지 내용 <span className="muted">({f.content.length}/1500)</span></span>
-              <textarea rows={9} maxLength={1500} value={f.content} onChange={(e) => set({ content: e.target.value })} placeholder="사실 너에게 꼭 해주고 싶었던 말이 있어. 함께 프로젝트를 하면서…" />
+              <textarea rows={9} maxLength={1500} value={f.content} onChange={(e) => set({ content: e.target.value })} placeholder="짧아도 괜찮아요. 고마웠던 순간 하나, 응원 한 마디면 충분해요. 예: 발표 전에 괜찮다고 말해 줘서 정말 힘이 됐어!" />
             </label>
             <details className="more">
               <summary>편지지·봉투 꾸미기 <span className="muted">(선택 · 색, 우표, 왁스, 스티커, 사진)</span></summary>
@@ -224,7 +248,20 @@ export function LetterEditor() {
         <LetterSheet look={f} to={toName} from={f.anonymous ? null : me?.name} type={f.letter_type} content={f.content} photos={{ type: 'letter', id: row?.id || null }} />
         <div className="row gap center"><button className="btn primary" onClick={seal}>이대로 봉인하기</button></div>
       </Modal>
-      {sealing && <SealAnimation look={f} onDone={() => nav('/letters')} />}
+      {sealing && <SealAnimation look={f} onDone={() => { setSealing(false); if (id === 'new' && suggest.length) setNext(true); else nav('/letters'); }} />}
+      <Modal open={next} onClose={() => nav('/letters')} label="다음 편지 쓰기">
+        <div className="stack center-text">
+          <h3 className="serif">{toName}님에게 편지를 봉인했어요 💌</h3>
+          <p>기세를 몰아 한 통 더 써 볼까요? 아직 편지를 못 받은 동료들이에요.</p>
+          <div className="row gap wrap center">
+            {suggest.map((m) => <button key={m.id} className="btn primary" onClick={() => nav(`/letters/new?to=${m.id}`)}>{m.role === 'admin' ? `${m.name} 강사님` : m.name}에게 쓰기</button>)}
+          </div>
+          <div className="row gap center">
+            <button className="btn ghost" onClick={() => nav('/letters/new?to=')}>다른 동료 고르기</button>
+            <button className="link" onClick={() => nav('/letters')}>오늘은 여기까지</button>
+          </div>
+        </div>
+      </Modal>
     </Page>
   );
 }
