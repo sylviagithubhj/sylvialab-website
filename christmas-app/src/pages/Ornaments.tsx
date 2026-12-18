@@ -35,7 +35,7 @@ export function OrnamentList() {
         <div>
           <div className="kind-title">{k.title}{k.id === 'wish' && <span className="req">필수</span>}</div>
           <div className="kind-q">{k.q}</div>
-          <div className={`kind-st ${r?.status || 'none'}`}>{r?.status === 'done' ? (r.visibility === 'private' ? '작성 완료 · 나만 보기' : '트리에 달렸어요') : r ? '작성 중' : '아직 비어 있어요'}</div>
+          <div className={`kind-st ${r?.status || 'none'}`}>{r?.status === 'done' ? (r.visibility === 'private' ? '🔒 나만 보기로 저장됨' : `👥 트리에 달림 · ${openDay()}에 모두 공개`) : r ? '작성 중' : '아직 비어 있어요'}</div>
         </div>
       </Link>
     );
@@ -162,7 +162,18 @@ export function OrnamentEditor() {
                 })}
               </div>
             </div>
-            <Toggle checked={form.anonymous} onChange={(v) => set({ anonymous: v, show_name_before: v ? false : form.show_name_before })} label="익명으로 남기기" hint="공개일에 “12기의 어느 동료로부터”로 보여요." />
+            <div className="field">
+              <span className="label">3. 누가 볼까요?</span>
+              <div className="who-grid" role="radiogroup" aria-label="누가 볼까요">
+                <button type="button" role="radio" aria-checked={form.visibility === 'public'} className={`who-opt ${form.visibility === 'public' ? 'on' : ''}`} onClick={() => set({ visibility: 'public' })}>
+                  <b>👥 12기 모두</b><span>{openDay()}에 다 같이 열어요. 그전엔 트리에 장식만 보여요.</span>
+                </button>
+                <button type="button" role="radio" aria-checked={form.visibility === 'private'} className={`who-opt ${form.visibility === 'private' ? 'on' : ''}`} onClick={() => set({ visibility: 'private' })}>
+                  <b>🔒 나만 보기</b><span>트리에 달지 않고 {openDay()}에 나만 열어 봐요.</span>
+                </button>
+              </div>
+            </div>
+            {form.visibility === 'public' && <Toggle checked={form.anonymous} onChange={(v) => set({ anonymous: v, show_name_before: v ? false : form.show_name_before })} label="이름 숨기기 (익명)" hint="모두에게 “12기의 어느 동료로부터”로 보여요." />}
             <div className="row gap wrap">
               <button className="btn primary" onClick={hang}>{row?.status === 'done' ? '변경 내용 저장하기' : form.visibility === 'public' ? '트리에 달기' : '저장하기'}</button>
               {row && <button className="btn ghost" onClick={remove}>지우기</button>}
@@ -182,7 +193,6 @@ export function OrnamentEditor() {
                   </div>
                 )}
                 {!form.anonymous && <Toggle checked={form.show_name_before} onChange={(v) => set({ show_name_before: v })} label="공개 전에도 트리에 내 이름 보이기" hint="내용은 여전히 봉인돼요." />}
-                <Toggle checked={form.visibility === 'private'} onChange={(v) => set({ visibility: v ? 'private' : 'public' })} label="나만 보기" hint="공동 트리에 달지 않고, 공개일에 나만 열어 봐요." />
               </div>
             </details>
             <p className="muted small">공개일 전까지는 언제든 고치거나 지울 수 있어요.</p>
