@@ -482,7 +482,7 @@ footer .cp{margin-top:36px;padding-top:20px;border-top:1px solid var(--line);fon
       </div>
       <label for="f_memo">남길 말</label><textarea id="f_memo" placeholder="교육 대상, 인원 등"></textarea>
       <div class="mf"><button type="button" class="btn g" id="mcopy">내용 복사</button><button type="submit" class="btn">메일로 보내기</button></div>
-      <p class="mn" id="mn">보내기를 누르면 doyouknowhj@gmail.com 으로 바로 전달돼요.</p>
+      <p class="mn" id="mn">메일 앱이 열리지 않으면 내용 복사 후 doyouknowhj@gmail.com 으로 보내 주세요.</p>
     </div>
   </form>
 </div>
@@ -560,7 +560,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&md.classList.contains('show'
 const val=id=>document.getElementById(id).value.trim();
 const body=()=>{const docs=[...mf.querySelectorAll('.ck input:checked')].map(i=>i.value).join(', ')||'(선택 없음)';return `기관명: ${val('f_org')}\n담당자: ${val('f_name')}\n회신 이메일: ${val('f_mail')}\n과정, 일정: ${val('f_course')}\n필요한 서류: ${docs}\n\n${val('f_memo')}`};
 const check=()=>{for(const id of ['f_org','f_name','f_mail']){const el=document.getElementById(id);if(!el.value.trim()||(id==='f_mail'&&!el.checkValidity())){el.focus();mn.textContent=id==='f_mail'?'회신 받을 이메일을 확인해 주세요.':'기관명, 담당자 이름, 이메일은 꼭 적어 주세요.';mn.style.color='#f04452';return false}}mn.style.color='';return true};
-mf.addEventListener('submit',async e=>{e.preventDefault();if(!check())return;const sub=`[증빙서류 요청] ${val('f_org')}`;const sb=mf.querySelector('button[type=submit]');sb.disabled=true;sb.textContent='보내는 중…';const docs=[...mf.querySelectorAll('.ck input:checked')].map(i=>i.value).join(', ')||'(선택 없음)';try{const r=await fetch('https://formsubmit.co/ajax/doyouknowhj@gmail.com',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({_subject:sub,_template:'table',_captcha:'false',_replyto:val('f_mail'),'기관명':val('f_org'),'담당자':val('f_name'),'회신 이메일':val('f_mail'),'과정, 일정':val('f_course'),'필요한 서류':docs,'남길 말':val('f_memo')})});const j=await r.json().catch(()=>({}));if(!r.ok||String(j.success)==='false')throw 0;const em=val('f_mail');document.getElementById('mbody').innerHTML=`<div class="done"><b>요청을 보냈어요</b><p>확인하는 대로 ${esc(em)} 으로 회신드릴게요.</p></div><div class="mf"><button type="button" class="btn" id="mok">닫기</button></div>`;document.getElementById('mok').addEventListener('click',closeM)}catch(_){sb.disabled=false;sb.textContent='메일로 보내기';mn.style.color='#f04452';mn.textContent='바로 전송이 안 돼서 메일 앱으로 열게요. 안 열리면 내용 복사 후 doyouknowhj@gmail.com 으로 보내 주세요.';location.href=`mailto:doyouknowhj@gmail.com?subject=${encodeURIComponent(sub)}&body=${encodeURIComponent(body())}`}});
+mf.addEventListener('submit',e=>{e.preventDefault();if(!check())return;const sub=`[증빙서류 요청] ${val('f_org')}`;location.href=`mailto:doyouknowhj@gmail.com?subject=${encodeURIComponent(sub)}&body=${encodeURIComponent(body())}`;mn.textContent='메일 앱이 열렸다면 그대로 보내 주세요. 안 열리면 내용 복사 후 doyouknowhj@gmail.com 으로 보내 주세요.'});
 document.getElementById('mcopy').addEventListener('click',async()=>{if(!check())return;try{await navigator.clipboard.writeText('받는 곳: doyouknowhj@gmail.com\n\n'+body());mn.textContent='복사했어요. doyouknowhj@gmail.com 으로 붙여 넣어 보내 주세요.'}catch(e){mn.textContent='복사가 막혀 있어요. doyouknowhj@gmail.com 으로 직접 보내 주세요.'}});
 const cp=document.getElementById('cp');
 cp.addEventListener('click',async()=>{const t=cp.querySelector('span');try{await navigator.clipboard.writeText('doyouknowhj@gmail.com');t.textContent='복사했어요'}catch(e){t.textContent='doyouknowhj@gmail.com'}setTimeout(()=>t.textContent='주소 복사',2000)});
