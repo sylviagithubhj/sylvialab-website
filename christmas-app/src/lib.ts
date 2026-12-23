@@ -146,7 +146,9 @@ export function errMsg(e: any): string {
   if (m.includes('already_claimed')) return '이 이름은 이미 다른 계정과 연결되어 있어요. 본인이 맞다면 선생님께 말씀해 주세요.';
   if (m.includes('row-level security') || m.includes('permission')) return '지금은 이 작업을 할 수 없어요. (공개일 이후에는 수정할 수 없어요)';
   if (m.includes('sealed')) return `${openDay()} 아침까지 봉인되어 있어요.`;
-  if (m.includes('santa_letters_exist')) return '이미 작성된 시크릿 산타 편지가 있어요. 다시 배정하면 그 편지들이 지워져요.';
+  if (m.includes('santa_letters_exist')) return '이미 산타 편지가 있어서 다시 배정할 수 없어요. 지금 짝 그대로 지켜 둘게요.';
+  if (m.includes('roster_has_content')) return '이미 편지나 오너먼트, 산타 짝이 있는 사람이라 명단에서 지울 수 없어요. 로그인 문제라면 “연결 풀기”를 써 주세요.';
+  if (m.includes('reveal_in_past')) return '이미 지난 시각으로는 바꿀 수 없어요. 앞으로의 시각을 넣어 주세요.';
   if (m.includes('Failed to fetch')) return '인터넷 연결을 확인해 주세요.';
   return m || '알 수 없는 오류가 생겼어요.';
 }
