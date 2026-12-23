@@ -70,7 +70,7 @@ function Roster({ over, reload }: { over: Over[]; reload: () => void }) {
   };
   const rename = async (id: string, n: string) => { if (n.trim()) await supabase.from('roster').update({ name: n.trim() }).eq('id', id); };
   const remove = async (o: Over) => {
-    if (!confirm(`${o.name}님을 명단에서 지울까요? 이 학생이 작성한 오너먼트·편지도 함께 지워져요.`)) return;
+    if (!confirm(`${o.name}님을 명단에서 지울까요? 편지나 오너먼트, 산타 짝이 있는 사람은 편지를 지키기 위해 지울 수 없어요. 로그인 문제라면 “연결 풀기”를 써 주세요.`)) return;
     const { error } = await supabase.from('roster').delete().eq('id', o.roster_id);
     if (error) setMsg(errMsg(error)); reload();
   };
@@ -147,9 +147,7 @@ function SantaAdmin({ reload }: { reload: () => void }) {
     if (!force && !confirm('지금 명단으로 시크릿 산타를 배정할까요? 학생 명단을 먼저 확정해 주세요.')) return;
     try { const n = await rpc<number>('admin_assign_santa', { p_force: force }); setMsg(`${n}명의 산타 짝을 배정했어요.`); loadCheck(); reload(); }
     catch (e: any) {
-      if (String(e?.message).includes('santa_letters_exist')) {
-        if (confirm('이미 작성된 산타 편지가 있어요. 다시 배정하면 그 편지들이 모두 지워져요. 그래도 다시 배정할까요?')) assign(true);
-      } else setMsg(errMsg(e));
+      setMsg(errMsg(e));
     }
   };
   const ok = check && check.students > 1 && check.givers === check.students && check.unique_receivers === check.students && check.self_assigned === 0 && check.unassigned === 0;
@@ -223,6 +221,8 @@ function Settings() {
   const [v, setV] = useState(kst); const [msg, setMsg] = useState('');
   useEffect(() => setV(kst), [revealAt]);
   const save = async () => {
+    const at = new Date(v + ':00+09:00').getTime();
+    if (!revealed && at < revealAt && !confirm(`공개 시각을 ${v.replace('T', ' ')}(으)로 앞당길까요? 그 시각이 되면 모든 편지가 열리고 다시 쓸 수 없어요.`)) return;
     try { await rpc('admin_set_reveal', { p_at: new Date(v + ':00+09:00').toISOString() }); await loadEvent(); setMsg('공개 시각을 바꿨어요.'); }
     catch (e) { setMsg(errMsg(e)); }
   };
@@ -233,7 +233,7 @@ function Settings() {
       <p>지금 상태: <b>{revealed ? '공개됨 (타임캡슐 잠김)' : '공개 전 (작성 기간)'}</b></p>
       <label className="field"><span className="label">공개 시각 (한국 시간)</span><input type="datetime-local" value={v} onChange={(e) => setV(e.target.value)} /></label>
       <div className="row gap"><button className="btn primary sm" onClick={save}>저장</button>{msg && <span className="small">{msg}</span>}</div>
-      <p className="hint">공개 여부는 학생 기기 시계가 아니라 데이터베이스 시간으로 판단해요. 공개 시각이 지나면 모든 작성·수정이 서버에서 막혀요. 테스트로 과거 시각을 넣었다면 꼭 원래 공개 시각(12월 31일 오전 9시)으로 되돌려 주세요.</p>
+      <p className="hint">공개 여부는 학생 기기 시계가 아니라 데이터베이스 시간으로 판단해요. 공개 시각이 지나면 모든 작성·수정이 서버에서 막혀요. 실수로 바로 열리지 않도록 이미 지난 시각으로는 바꿀 수 없어요.</p>
     </div>
   );
 }
